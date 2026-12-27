@@ -12,10 +12,10 @@
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="assets/style.css?v=16">
 <link rel="stylesheet" href="assets/kontakt.css?v=9">
-<link rel="stylesheet" href="assets/anfrage.css?v=12">
+<link rel="stylesheet" href="assets/anfrage.css?v=19">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"TavInvest Property GmbH","url":"https://www.tavinvestproperty.de/","email":"info@tavinvestproperty.de","telephone":"+4915205473707","address":{"@type":"PostalAddress","streetAddress":"Dinkelweg 21","postalCode":"29614","addressLocality":"Soltau","addressCountry":"DE"}}</script>
 <script defer src="assets/site.js?v=16"></script>
-<script defer src="assets/anfrage.js?v=16"></script><link rel="stylesheet" href="assets/assistent.css?v=18">
+<script defer src="assets/anfrage.js?v=19"></script><link rel="stylesheet" href="assets/assistent.css?v=18">
 <script defer src="assets/wissen.js?v=16"></script>
 <script defer src="assets/dialog.js?v=18"></script>
 <script defer src="assets/assistent.js?v=18"></script></head>
@@ -93,10 +93,11 @@
 <section class="wizard-step" data-step="3" aria-labelledby="wizard-step-three" hidden>
 <h3 id="wizard-step-three" tabindex="-1">Wie erreichen wir Sie?</h3>
 <div id="wizard-summary" class="wizard-summary"></div>
+<div id="contact-options" class="wizard-fields"></div>
 <div class="wizard-fields">
 <label>Name *<input autocomplete="name" name="name" required maxlength="90"></label>
 <label>E-Mail-Adresse *<input type="email" name="email" autocomplete="email" maxlength="160" required></label>
-<label class="wide">Telefon <small>(optional)</small><input type="tel" name="telefon" autocomplete="tel" maxlength="35"></label>
+<label class="wide">Telefon<small id="phone-note"> (optional)</small><input type="tel" name="telefon" autocomplete="tel" maxlength="35"></label>
 <label class="wide">Weitere Informationen <small>(optional)</small><textarea name="nachricht" rows="4" maxlength="1200" placeholder="Was möchten Sie uns noch mitteilen?"></textarea></label>
 </div>
 <p class="note">* Pflichtfelder. Informationen zum Umgang mit Ihren Angaben finden Sie in unserer <a href="datenschutz.html">Datenschutzerklärung</a>.</p>

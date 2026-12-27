@@ -5,6 +5,7 @@
  const q=(s,root=form)=>root.querySelector(s),qa=(s,root=form)=>Array.from(root.querySelectorAll(s));
  const topic=q('#topic'),objects=q('#object-options'),details=q('#wizard-details'),summary=q('#wizard-summary');
  const status=q('#status'),copy=q('#copy'),message=form.elements.nachricht;
+ const defaultStatus=status.textContent;
  const title=q('#wizard-title'),firstHeading=q('#wizard-step-one');
  const services=q('#service-options'),serviceButtons=qa('button[data-service]',services);
  const changeService=q('#edit-service'),stepLabel=q('.wizard-progress-list li b');
@@ -17,7 +18,95 @@
   "days": "<svg class=\"choice-icon\" aria-hidden=\"true\" focusable=\"false\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M7.5 3v4m9-4v4M3 10h18M7 14h.1m4.9 0h.1m4.9 0h.1M7 17.5h.1m4.9 0h.1\"/></svg>",
   "open": "<svg class=\"choice-icon\" aria-hidden=\"true\" focusable=\"false\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"9.5\"/><path d=\"M7.3 12h.2m4.4 0h.2m4.4 0h.2\" stroke-width=\"2.7\"/></svg>"
 };
- const choiceIcons={zustand:['sparkle','roller','wrench','question'],zeitraum:['clock','days','open']};
+ // Card content is local. Free-form entries are always rendered as text.
+ const glyphs={
+  search:'<circle cx="10" cy="10" r="6.8"/><path d="m15 15 6 6"/>',
+  view:'<path d="M2 12s3.7-7 10-7 10 7 10 7-3.7 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>',
+  sheet:'<path d="M5 2h9l5 5v15H5zM14 2v6h5M8.5 12h7m-7 4h5"/>',
+  plan:'<path d="M3 3h18v18H3zM3 12h6m4 0h8M11 3v5m2 4v5"/>',
+  chat:'<path d="M20 15a4 4 0 0 1-4 4h-6l-6 3v-6a4 4 0 0 1-2-3V7a4 4 0 0 1 4-4h12a4 4 0 0 1 4 4v5a4 4 0 0 1-2 3Z"/><path d="M7 9h10M7 13h6"/>',
+  chart:'<path d="M3 3v18h18M6 15l5-5 3 3 7-8m-6 0h6v6"/>',
+  home:'<path d="m2 11 10-8 10 8M5 9v12h14V9M10 21v-7h4v7"/>',
+  move:'<path d="M12 3h8v18h-8M2 12h13m-4-4 4 4-4 4"/>',
+  month:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18m-13 5 3 3 5-5"/>',
+  link:'<path d="m9 15 6-6m-5-2 2-2a5 5 0 1 1 7 7l-2 2m-3 3-2 2a5 5 0 1 1-7-7l2-2"/>',
+  partial:'<circle cx="12" cy="12" r="9"/><path d="M12 3v18M12 8l4-4m-4 9 7-7m-7 12 9-9m-6 11 5-5"/>',
+  empty:'<circle cx="12" cy="12" r="9"/><path d="M6 18 18 6"/>',
+  cash:'<path d="M19 5a8.8 8.8 0 1 0 0 14M3 10h12M3 14h10"/>',
+  receipt:'<path d="M5 2h14v20l-3.5-2-3.5 2-3.5-2L5 22zM9 7h6m-6 4h6m-6 4h4"/>',
+  sun:'<circle cx="12" cy="12" r="4.3"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19m0-14-1.5 1.5m-11 11L5 19"/>',
+  rise:'<path d="M3 17h18M6 21h12m-12-4a6 6 0 0 1 12 0M12 8V2m-3 3 3-3 3 3M5 11 3 9m16 2 2-2"/>',
+  set:'<path d="M3 17h18M6 21h12m-12-4a6 6 0 0 1 12 0M12 2v6M9 5l3 3 3-3M5 11 3 9m16 2 2-2"/>',
+  flex:'<path d="M21 7h-5c-4 0-5 10-9 10H3M3 7h4c1.2 0 2.2 1 3 2.3m4 5.4c.8 1.3 1.8 2.3 3 2.3h4M18 4l3 3-3 3m0 4 3 3-3 3"/>',
+  users:'<circle cx="9" cy="8" r="3.5"/><path d="M2 21v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2M16 5a3 3 0 0 1 0 6m2 4a5 5 0 0 1 4 5"/>',
+  tag:'<path d="M3 3h9l10 10-9 9L3 12z"/><circle cx="8" cy="8" r="1"/>'
+ };
+ const channels={email:'mailto:',call:'tel:',wa:'https://wa.me/'};
+ function cardIcon(key){
+  const source=channels[key]
+   ?document.querySelector('.contact-row[href^="'+channels[key]+'"] svg')
+   :q('[data-service="'+key+'"] svg',services);
+  if(source){
+   const svg=source.cloneNode(true);
+   svg.setAttribute('class','choice-icon');svg.setAttribute('stroke-width','1.75');
+   return svg;
+  }
+  const template=document.createElement('template');
+  template.innerHTML=iconSet[key]||'<svg class="choice-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">'+glyphs[key]+'</svg>';
+  return template.content.firstElementChild;
+ }
+ const group=(name,heading,summary,options,multiple=false)=>({name,heading,summary,options,multiple});
+ const infoRequest=group('wunsch','Was wünschen Sie?','Gewünscht',[
+  ['view','Besichtigung'],['sheet','Exposé'],['plan','Grundriss'],['chat','Beratung']
+ ],true);
+ const when=(heading,summary)=>group('zeitraum',heading,summary,[
+  ['clock','Möglichst bald'],['days','In 1–3 Monaten'],['month','In 3–6 Monaten'],['open','Später oder noch offen']
+ ]);
+ const saleTime=when('Wann möchten Sie verkaufen?','Verkaufszeitpunkt');
+ const utilities=group('erschliessung','Wie ist das Grundstück erschlossen?','Erschließung',[
+  ['link','Vollständig'],['partial','Teilweise'],['empty','Noch nicht'],['question','Nicht bekannt']
+ ]);
+ const times=(name,heading,summary)=>group(name,heading,summary,[
+  ['rise','Vormittags'],['sun','Mittags'],['set','Nachmittags'],['flex','Flexibel']
+ ]);
+ const purpose=group('themen','Worum geht es im Gespräch?','Beratung zu',[
+  ['miete','Miete'],['kauf','Kauf'],['verkauf','Verkauf'],['grund','Grundstück'],
+  ['neubau','Neubau'],['verwaltung','Verwaltung'],['chart','Kapitalanlage'],['open','Sonstiges']
+ ],true);
+ const detailGroups={
+  miete:[infoRequest,when('Wann möchten Sie einziehen?','Einzug')],
+  kauf:[group('nutzung','Wie möchten Sie die Immobilie nutzen?','Nutzung',[
+   ['home','Selbst bewohnen'],['chart','Vermieten'],['users','Beides'],['open','Noch offen']
+  ]),infoRequest],
+  verkauf:[group('zustand','In welchem Zustand ist die Immobilie?','Zustand',[
+   ['sparkle','Gepflegt'],['roller','Renovierungsbedürftig'],['wrench','Sanierungsbedürftig'],['question','Nicht bekannt']
+  ]),saleTime],
+  grund:[utilities,saleTime],
+  neubau:[group('interesse','Was interessiert Sie am Neubau?','Interesse',[
+   ['kauf','Kauf'],['miete','Miete'],['chart','Kapitalanlage'],['neubau','Projektplanung']
+  ],true),infoRequest],
+  verwaltung:[group('anliegenArt','Was möchten Sie klären?','Verwaltung',[
+   ['wrench','Schaden melden'],['receipt','Abrechnung'],['miete','Übergabe'],['sheet','Mietvertrag'],
+   ['cash','Mietzahlung'],['move','Ein- oder Auszug'],['verwaltung','Hausverwaltung'],['open','Sonstiges']
+  ],true),group('rolle','In welcher Rolle fragen Sie an?','Rolle',[
+   ['miete','Mieter/in'],['home','Eigentümer/in'],['search','Interessent/in'],['open','Sonstige']
+  ])],
+  termin:[purpose,times('terminzeit','Welche Tageszeit passt Ihnen?','Terminzeit')],
+  sonstiges:[group('betreff','Was ist der Anlass Ihrer Anfrage?','Anlass',[
+   ['question','Allgemeine Frage'],['sheet','Unterlagen'],['users','Zusammenarbeit'],['open','Anderes Thema']
+  ]),group('hilfe','Wie können wir Ihnen helfen?','Gewünscht',[
+   ['chat','Auskunft'],['receipt','Angebot'],['days','Termin'],['verwaltung','Ansprechpartner']
+  ],true)]
+ };
+ const headings={
+  miete:'Ihre Wohnungssuche',kauf:'Ihr Immobilienkauf',verkauf:'Angaben zur Immobilie',
+  grund:'Angaben zum Grundstück',neubau:'Ihr Neubauprojekt',verwaltung:'Ihr Anliegen zur Verwaltung',
+  termin:'Ihr Beratungstermin',sonstiges:'Details zu Ihrer Anfrage'
+ };
+ const contactWay=group('kontaktweg','Wie möchten Sie eine Antwort erhalten?','Bevorzugter Kontakt',[
+  ['email','E-Mail'],['call','Rückruf'],['wa','WhatsApp'],['flex','Keine Präferenz']
+ ]);
+ const callbackTime=times('rueckrufzeit','Wann erreichen wir Sie am besten?','Rückrufzeit');
  const labels={
   miete:['Wohnung mieten','Zimmer ab','Kaltmiete bis (€)','Einzugstermin oder Ausstattungswünsche'],
   kauf:['Immobilie kaufen','Immobilienart','Kaufpreis bis (€)','Lage, Größe und Ausstattung'],
@@ -28,8 +117,6 @@
   termin:['Beratungstermin','Wunschtermin','Alternative','Welches Thema möchten Sie besprechen?'],
   sonstiges:['Sonstiges Anliegen','','','Wie können wir Ihnen helfen?']
  };
- const conditions=['Gepflegt','Renovierungsbedürftig','Sanierungsbedürftig','Nicht bekannt'];
- const timing=['Möglichst bald','In 3–6 Monaten','Später oder noch offen'];
  let step=1,detailKey='';
  const saved=new Map();
  form.noValidate=true;
@@ -49,50 +136,101 @@
   if(opts.placeholder)input.placeholder=opts.placeholder;
   input.autocomplete='off';wrap.append(input);return wrap;
  };
- function choices(label,name,options){
-  const fieldset=document.createElement('fieldset');fieldset.className='wizard-fieldset wide';
-  const legend=document.createElement('legend');legend.textContent=label;fieldset.append(legend);
-  const items=document.createElement('div');items.className='wizard-choices '+name;
-  for(const [index,option] of options.entries()){
-   const label=document.createElement('label');label.className='wizard-choice';
-   const input=document.createElement('input');input.type='radio';input.name=name;input.value=option;
-   const span=document.createElement('span');span.className='choice-face';
-   // Only the built-in outline pictograms are rendered as markup.
-   span.innerHTML=iconSet[choiceIcons[name][index]];
-   const caption=document.createElement('span');caption.textContent=option;
-   const check=document.createElement('span');check.className='wizard-check';check.setAttribute('aria-hidden','true');
-   span.append(caption,check);label.append(input,span);items.append(label);
+ function choices(config){
+  const {name,heading,summary,options,multiple}=config;
+  const fieldset=document.createElement('fieldset');
+  fieldset.className='wizard-fieldset wide tile-field';
+  fieldset.dataset.rowLabel=summary;
+  const legend=document.createElement('legend');
+  legend.textContent=heading;
+  const hint=document.createElement('small');
+  hint.textContent=multiple?'Optional · Mehrfachauswahl möglich':'Optional';
+  const reset=document.createElement('button');
+  reset.type='button';reset.className='tile-reset';
+  reset.textContent='Zurücksetzen';reset.setAttribute('aria-label',summary+' zurücksetzen');
+  const meta=document.createElement('div');meta.className='tile-meta';
+  meta.append(hint,reset);
+  const items=document.createElement('div');
+  items.className='wizard-options tile-grid';
+  const check=q('.wizard-check',services);
+  for(const [key,option] of options){
+   const label=document.createElement('label');label.className='wizard-option';
+   const input=document.createElement('input');
+   input.type=multiple?'checkbox':'radio';input.name=name;input.value=option;
+   input.setAttribute('aria-label',option);
+   const face=document.createElement('span');face.className='wizard-card detail-tile';
+   const caption=document.createElement('span');caption.className='tile-title';
+   caption.textContent=option.replace(/(Renovierungs|Sanierungs|Haus|Projekt|Ansprech|Kapital|Zusammen|Miet|Grund|Immobilien)(?=[a-zäöü])/g,'$1\u00ad');
+   face.append(cardIcon(key),caption,check.cloneNode(true));
+   label.append(input,face);items.append(label);
   }
-  fieldset.append(items);return fieldset;
+  reset.addEventListener('click',()=>{
+   const inputs=qa('input',items);
+   inputs.forEach(input=>{input.checked=false});
+   inputs[0].dispatchEvent(new Event('input',{bubbles:true}));
+   inputs[0].dispatchEvent(new Event('change',{bubbles:true}));
+   inputs[0].focus({preventScroll:true});
+  });
+  fieldset.append(legend,meta,items);
+  return fieldset;
+ }
+ const contactOptions=q('#contact-options');
+ const contactCards=choices(contactWay),timeCards=choices(callbackTime);
+ contactOptions.append(contactCards,timeCards);
+ const phone=form.elements.telefon,phoneNote=q('#phone-note');
+ function updateContact(){
+  const method=value('kontaktweg');
+  const call=method==='Rückruf';
+  timeCards.hidden=!call;
+  timeCards.disabled=!call;
+  phone.required=call||method==='WhatsApp';
+  phone.setCustomValidity('');
+  phoneNote.textContent=phone.required?' *':' (optional)';
+  phoneNote.classList.toggle('required',phone.required);
+ }
+ contactCards.addEventListener('change',updateContact);
+ updateContact();
+ function choiceRows(root){
+  const lines=[];
+  for(const field of qa('.tile-field',root)){
+   if(field.hidden||field.disabled)continue;
+   const picks=qa('input:checked',field).map(el=>el.value);
+   if(picks.length)lines.push(field.dataset.rowLabel+': '+picks.join(', '));
+  }
+  return lines;
  }
  function keepDetails(){
   if(!detailKey)return;
-  saved.set(detailKey,Array.from(new FormData(form).entries()).filter(([k])=>['ort','info0','info1','flaeche','baujahr','zustand','zeitraum'].includes(k)));
+  saved.set(detailKey,qa('input',details)
+   .filter(el=>!el.matches('[type=radio],[type=checkbox]')||el.checked)
+   .map(el=>[el.name,el.value]));
  }
  function renderDetails(){
   keepDetails();
   detailKey=topic.value+(isSale()?':'+(chosenObject()?.value||''):'');
   details.replaceChildren();
+  error(2);
   const sale=isSale(),land=isLand(),general=labels[topic.value];
-  q('#wizard-step-two').textContent=sale?'Angaben zur Immobilie':topic.value==='grund'?'Angaben zum Grundstück':'Angaben zu Ihrem Vorhaben';
+  if(!general)return;
+  const key=land?'grund':topic.value;
+  q('#wizard-step-two').textContent=headings[key];
+  for(const group of detailGroups[key])details.append(choices(group));
   details.append(textField('PLZ oder Ort','ort',{required:sale||topic.value==='grund',max:80,wide:true}));
   if(sale){
    details.append(textField(land?'Grundstücksfläche in m²':'Fläche in m²','flaeche',{numeric:true,max:30,wide:land}));
-   if(!land){
-    details.append(textField('Baujahr','baujahr',{numeric:true,max:20}));
-    details.append(choices('Zustand (optional)','zustand',conditions));
-   }
-   details.append(choices('Wann möchten Sie verkaufen? (optional)','zeitraum',timing));
-  }else if(general?.[1]){
+   if(!land)details.append(textField('Baujahr','baujahr',{numeric:true,max:20}));
+  }else if(general[1]){
    details.append(textField(general[1],'info0',{max:100}),textField(general[2],'info1',{max:100}));
   }
   const memory=saved.get(detailKey)||[];
-  for(const [name,v] of memory){
-   for(const input of qa('input',details).filter(el=>el.name===name)){
-    if(input.type==='radio')input.checked=input.value===v;else input.value=v;
+  for(const input of qa('input',details)){
+   if(input.type==='radio'||input.type==='checkbox'){
+    input.checked=memory.some(([name,v])=>name===input.name&&v===input.value);
+   }else{
+    input.value=memory.find(([name])=>name===input.name)?.[1]||'';
    }
   }
-  message.placeholder=general?.[3]||'Wie können wir Ihnen helfen?';
+  message.placeholder=general[3]||'Wie können wir Ihnen helfen?';
  }
  function focusStep(n){
   const progress=q('.wizard-progress');
@@ -123,6 +261,7 @@
  for(const button of serviceButtons){
   button.addEventListener('click',()=>{
 
+   setStatus(defaultStatus);
    topic.value=button.dataset.service;
    refreshTopic();
    if(isSale())focusStep(1);
@@ -140,9 +279,11 @@
    if(isSale()&&!chosenObject()){error(1,'Bitte wählen Sie die Objektart aus.');q('input',objects).focus();return false}
   }
   const section=q('[data-step="'+n+'"]');
-  for(const el of qa('input:not([type=radio]),select,textarea',section)){
+  for(const el of qa('input:not([type=radio]):not([type=checkbox]),select,textarea',section)){
    if(el.required&&typeof el.value==='string'&&!el.value.trim()){el.setCustomValidity('Bitte füllen Sie dieses Feld aus.')}
-   else el.setCustomValidity('');
+   else if(el===phone&&el.required&&(!/^[+()0-9 .\/-]+$/.test(el.value)||el.value.replace(/\D/g,'').length<5)){
+    el.setCustomValidity('Bitte geben Sie eine gültige Telefonnummer ein.');
+   }else el.setCustomValidity('');
    if(!el.checkValidity()){error(n,el.validationMessage||'Bitte prüfen Sie Ihre Angaben.');el.reportValidity();return false}
   }
   return true;
@@ -154,11 +295,11 @@
   add('PLZ / Ort',value('ort'));
   if(isSale()){
    add(isLand()?'Grundstücksfläche (m²)':'Fläche (m²)',value('flaeche'));
-   add('Baujahr',value('baujahr'));add('Zustand',value('zustand'));add('Verkaufszeitpunkt',value('zeitraum'));
+   add('Baujahr',value('baujahr'));
   }else if(labels[topic.value]){
    add(labels[topic.value][1],value('info0'));add(labels[topic.value][2],value('info1'));
   }
-  return rows;
+  return rows.concat(choiceRows(details));
  }
  function refreshSummary(){
   const strong=document.createElement('strong');strong.textContent=currentLabel();
@@ -174,7 +315,7 @@
   });
   const meter=q('.wizard-meter');meter.setAttribute('aria-valuenow',String(n));meter.setAttribute('aria-label','Schritt '+n+' von 3');
   q('.wizard-meter>span').style.width=(n*100/3)+'%';
-  if(n===3)refreshSummary();
+  if(n===3){updateContact();refreshSummary()}
   if(scroll)focusStep(n);
  }
  function advance(){
@@ -186,9 +327,9 @@
  objects.addEventListener('change',()=>{error(1);renderDetails();revealNextIfNeeded()});
  qa('[data-next]').forEach(el=>el.addEventListener('click',advance));
  qa('[data-back]').forEach(el=>el.addEventListener('click',()=>{if(step>1)show(step-1)}));
- form.addEventListener('input',e=>{error(step);if(e.target.setCustomValidity)e.target.setCustomValidity('')});
+ form.addEventListener('input',e=>{setStatus(defaultStatus);error(step);if(e.target.setCustomValidity)e.target.setCustomValidity('')});
  function draft(){
-  const rows=detailRows();
+  const rows=detailRows().concat(choiceRows(contactOptions));
   const content=value('nachricht');
   const body=['Guten Tag,','','mein Anliegen: '+currentLabel(),...rows,...(content?['',content]:[]),'','Mit freundlichen Grüßen',value('name'),value('email'),value('telefon')].filter(s=>s!==null).join('\r\n');
   const subject=currentLabel()+' – '+value('name');
