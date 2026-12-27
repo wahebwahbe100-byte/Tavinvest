@@ -9,7 +9,7 @@ function menu(open){
   if(open)one('a',nav).focus();
 }
 toggle.onclick=()=>menu(!document.body.classList.contains('nav-open'));
-one('.mast').addEventListener('click',e=>{if(e.target.closest('a'))menu(false)});
+one('.mast').addEventListener('click',e=>{if(e.target.closest('a')&&document.body.classList.contains('nav-open'))menu(false)});
 document.addEventListener('keydown',e=>{
  if(e.key==='Escape'&&document.body.classList.contains('nav-open')){menu(false);toggle.focus()}
  if(e.key==='Tab'&&document.body.classList.contains('nav-open')){
@@ -27,19 +27,20 @@ all('dialog.viewer').forEach(d=>{
 const viewer=one('.viewer');
 let series=[],current=0,original=false;
 function displayPhoto(){
- const entry=series[current],kind=entry.dataset.kind,id=entry.dataset.photo;
+ const entry=series[current], {kind,full,reference,refAlt}=entry.dataset;
  const shot=one('img',viewer);
- shot.alt=one('img',entry).alt;
- shot.src=original||kind==='Foto'?'assets/original/'+id+'.webp':'assets/bilder/'+id+'.webp';
+ const photo=original&&reference;
+ shot.alt=photo?refAlt:one('img',entry).alt;
+ shot.src=photo?reference:full;
  one('#counter').textContent=(current+1)+' / '+series.length;
- one('.legend h3',viewer).textContent=one('strong',entry).textContent;
- one('.legend p',viewer).textContent=original?(kind==='Musterentwurf'?'Ursprüngliches Musterfoto':'Originalaufnahme'):kind==='Foto'?'Originalaufnahme':kind==='Musterentwurf'?'Musterentwurf · KI-Visualisierung':'KI-Visualisierung nach Fotovorlage';
+ one('.legend h3',viewer).textContent=photo?refAlt:one('strong',entry).textContent;
+ one('.legend p',viewer).textContent=photo?'Originalaufnahme':kind==='Musterentwurf'?'Musterentwurf · KI-Visualisierung':'KI-Visualisierung';
  const switcher=one('.switch',viewer);
- switcher.hidden=kind==='Foto';
- switcher.textContent=original?'Visualisierung zeigen':'Original zeigen';
+ switcher.hidden=!reference;
+ switcher.textContent=photo?'Visualisierung zeigen':'Foto ansehen';
  all('.stage button',viewer).forEach(b=>b.disabled=series.length<2);
 }
-function advance(step){current=(current+series.length+step)%series.length;original=series[current].dataset.original==='true';displayPhoto()}
+function advance(step){current=(current+series.length+step)%series.length;original=false;displayPhoto()}
 if(viewer){
  one('.prev',viewer).onclick=()=>advance(-1);
  one('.next',viewer).onclick=()=>advance(1);
@@ -47,6 +48,7 @@ if(viewer){
  viewer.addEventListener('keydown',e=>{if(e.key==='ArrowRight')advance(1);if(e.key==='ArrowLeft')advance(-1)});
  let start;
  const stage=one('.stage',viewer);
+ stage.addEventListener('touchcancel',()=>{start=null},{passive:true});
  stage.addEventListener('touchstart',e=>{start=e.touches.length===1?e.touches[0]:null},{passive:true});
  stage.addEventListener('touchend',e=>{if(!start)return;const t=e.changedTouches[0],x=t.clientX-start.clientX,y=t.clientY-start.clientY;if(Math.abs(x)>42&&Math.abs(x)>Math.abs(y)*1.25)advance(x>0?-1:1);start=null},{passive:true});
 }
@@ -56,7 +58,7 @@ all('.gallery').forEach(g=>{
  let cat='Alle',expanded=false;
  const visible=()=>photos.filter(b=>cat==='Alle'||b.dataset.type===cat);
  function refresh(){
-  const list=visible(),limit=narrow.matches?Math.min(3,+g.dataset.limit):+g.dataset.limit;
+  const list=visible(),limit=narrow.matches?Math.min(4,+g.dataset.limit):+g.dataset.limit;
   const shown=limit&&!expanded?list.slice(0,limit):list;
   grid.dataset.count=shown.length;
   grid.dataset.tail=shown.length%3;
@@ -69,7 +71,7 @@ all('.gallery').forEach(g=>{
   filters.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.cat===cat)));
   if(more){more.hidden=list.length<=limit;more.setAttribute('aria-expanded',String(expanded));more.textContent=expanded?'Weniger zeigen':'Alle Bilder zeigen'}
  }
- photos.forEach(b=>b.onclick=()=>{series=visible();current=series.indexOf(b);original=b.dataset.original==='true';displayPhoto();viewer.showModal()});
+ photos.forEach(b=>b.onclick=()=>{series=visible();current=series.indexOf(b);original=false;displayPhoto();viewer.showModal()});
  filters.forEach(b=>b.onclick=()=>{cat=b.dataset.cat;expanded=false;refresh()});
  narrow.addEventListener('change',refresh);
  refresh();
@@ -221,12 +223,13 @@ function startPresentation(signal) {
  // Delays are local to the row, so a long or filtered list never blocks input.
  function group(selector,side=0,gap=0,columns=1,duration=1050){
    const narrow=matchMedia('(max-width:700px)').matches;
+   if(narrow){duration=480;gap=Math.min(gap,35)}
    all(selector).forEach((el,i)=>{
      if(observed.has(el)||el.closest('.reveal-pending'))return;
      el.style.setProperty('--delay',(i%columns)*gap+'ms');
      el.style.setProperty('--arrival',duration+'ms');
      if(side){
-       el.style.setProperty('--from-x',side*(narrow?18:32)+'px');
+       el.style.setProperty('--from-x',side*(narrow?0:32)+'px');
        el.style.setProperty('--from-y','12px');
      }
      el.classList.add('reveal-pending');
@@ -254,7 +257,7 @@ function startPresentation(signal) {
  group('form>h2,form>label:not(.hp),form>.specific,form>.note,form>.form-end',1,80,2);
  group('.footgrid>div',0,95,4);
  group('.legalbar');
- group('.intro .shell>*',0,80,4);
+
  group('.feature:not(.reverse) .visual,.feature.reverse>div:last-child,.service-rows section:nth-child(odd)>img,.service-rows section:nth-child(even) .service-info',-1);
  group('.feature:not(.reverse)>div:last-child,.feature.reverse .visual,.service-rows section:nth-child(even)>img,.service-rows section:nth-child(odd) .service-info',1);
  group('.band .shell,.textpage>h1,.textpage>.eyebrow,.query,.topics');
@@ -267,7 +270,7 @@ function setupCarousel(root,reduce,listen,cleanup){
  const toggle=one('.autoplay',root);
  const tools=one('.hero-tools',root);
  const live=one('[role=status]',root);
- const delay=4000;
+ const delay=6500;
  let index=0,manualPause=reduce.matches,offscreen=false,linkHover=false,linkFocus=false;
  let timer=null,swipe=null,disposed=false;
  root.style.setProperty('--duration',delay+'ms');
@@ -356,3 +359,11 @@ function setupCarousel(root,reduce,listen,cleanup){
  schedule();
 }
 startPresentation(new AbortController().signal);
+
+/* Example flats use native dialogs. No listing data is stored or submitted. */
+for(const trigger of all('.rent-more')){
+ const sheet=document.getElementById(trigger.getAttribute('aria-controls'));
+ if(!sheet)continue;
+ trigger.addEventListener('click',()=>{sheet.showModal();sheet.querySelector('.rent-sheet').scrollTop=0});
+ sheet.addEventListener('click',e=>{if(e.target===sheet)sheet.close()});
+}

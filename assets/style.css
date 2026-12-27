@@ -209,8 +209,8 @@ button,select,summary{cursor:pointer}button{text-align:inherit}
 .caption strong{font-size:clamp(1.1rem,1.38vw,1.6rem);letter-spacing:-.02em}
 .caption small{font-size:.82rem;letter-spacing:.115em;text-transform:uppercase;color:#f1eeea}
 .more{margin:clamp(1.8rem,2.55vw,3rem) auto 0;display:flex}
-.index .showcase,.home-contact,.faq-page,.kontakt .contact,.service-rows section:nth-child(odd),.textpage{background:var(--ground)}
-.index .showcase,.kontakt .contact,.faq-page,.textpage{margin:0;padding-inline:var(--edge)}
+.home-contact,.faq-page,.kontakt .contact,.service-rows section:nth-child(odd),.textpage{background:var(--ground)}
+.kontakt .contact,.faq-page,.textpage{margin:0;padding-inline:var(--edge)}
 
 /* Local photography and business figures */
 .figures{margin-inline:0;padding:clamp(2rem,3.55vw,4.35rem) var(--edge);display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -521,6 +521,7 @@ dialog::backdrop{background:#101010bd;backdrop-filter:blur(5px)}
   .service-info{width:100%}
   .service-info h2{margin-bottom:1rem;hyphens:auto}
   .band .shell{align-items:flex-start}
+  .index .band .btn{align-self:flex-end}
   .textpage{padding-top:7.4rem}
   .text-row{gap:1rem;padding-block:1.65rem}
   .text-row h2{max-width:none}

@@ -1,0 +1,88 @@
+/* Mietangebote */
+.rentals{padding-block:var(--space);border-bottom:1px solid var(--line);scroll-margin-top:calc(4.5rem - clamp(5.5rem,7.6vw,8.5rem))}
+.rent-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:2rem;margin-bottom:clamp(1.7rem,2.5vw,2.9rem)}
+.rent-heading .eyebrow{display:flex;align-items:center;gap:.85rem;color:var(--sand)}
+.rent-heading .eyebrow::before{content:"";width:2.5rem;height:1px;background:currentColor}
+.rent-info{max-width:min(38%,29em);font-size:clamp(.97rem,1.14vw,1.18rem);line-height:1.55}
+.rent-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(1rem,1.8vw,2.1rem)}
+.rent-card{position:relative;display:flex;flex-direction:column;background:var(--raised);border:1px solid #faf9f522;transition:border-color .25s}
+.rent-img{position:relative;overflow:hidden;background:var(--photo-base)}
+.rent-card .rent-img{aspect-ratio:3/2}
+.rent-img img{width:100%;height:100%;object-fit:cover;transition:transform .65s ease}
+.rent-img span{position:absolute;top:1rem;left:1rem;background:#1a1b19e8;color:var(--paper);font-size:.77rem;line-height:1.35;padding:.42rem .76rem;letter-spacing:.025em}
+.rent-body{display:flex;flex-direction:column;flex:1;padding:clamp(1.12rem,1.8vw,2rem)}
+.rent-location,.rent-facts,.rent-facts li,.rent-more{display:flex;align-items:center;gap:.53rem}
+.rent-location{font-size:clamp(.85rem,.97vw,1rem);color:var(--dim);line-height:1.4;flex-wrap:wrap;gap:.2em .48em}
+.rent-location svg,.rent-facts svg,.rent-more svg{width:1.25em;height:1.25em;color:var(--sand);flex:none}
+.rent-body h3,.rent-copy h2{margin-top:.55rem;font-size:clamp(1.38rem,1.96vw,2.15rem);letter-spacing:-.03em}
+.rent-facts{flex-wrap:wrap;list-style:none;padding:0;gap:.5rem 1.5rem;margin:1.12rem 0 1.35rem;font-size:clamp(.94rem,1.1vw,1.16rem);color:var(--dim)}
+.rent-base{display:flex;align-items:center;justify-content:space-between;gap:.75rem;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:1.1rem;margin-top:auto}
+.rent-amount{display:flex;flex-direction:column;gap:.2rem;line-height:1.2}
+.rent-amount strong{font-size:clamp(1.47rem,1.88vw,2rem);letter-spacing:-.035em;font-variant-numeric:tabular-nums}
+.rent-amount span{font-size:.87rem;color:var(--subtle)}
+.rent-more{min-height:44px;gap:.65rem;color:var(--sand);font-size:clamp(.97rem,1.14vw,1.16rem)}
+.rent-more::after{content:"";position:absolute;inset:0;z-index:1}
+.rent-card:focus-within{border-color:var(--sand)}
+@media(hover:hover){
+ .rent-card:hover{border-color:#e5cda3a8}
+ .rent-card:hover img{transform:scale(1.035)}
+ .rent-card:hover .rent-more{color:var(--paper)}
+}
+/* Detailansicht */
+.rent-dialog{width:min(61rem,94vw);margin:auto;box-shadow:0 12px 64px #0006;overflow:visible}
+.rent-dialog .rent-sheet{display:grid;grid-template-columns:45% minmax(0,1fr);max-height:91vh;max-height:91dvh;overflow:auto;overscroll-behavior:contain}
+.rent-dialog .rent-img img{position:absolute;inset:0}
+.rent-close{position:absolute;top:.7rem;right:.7rem;z-index:1;display:block;margin:0;padding:0;border:0}
+.rent-close button{display:grid;place-items:center;width:44px;height:44px;background:#1a1b19ed;border:1px solid var(--line)}
+.rent-close button:hover{color:var(--sand)}
+.rent-close svg{width:1.35rem}
+.rent-copy{min-width:0;padding:clamp(1.6rem,3vw,2.65rem);font-size:1rem}
+.rent-copy .rent-location{padding-right:2.5rem}
+.rent-copy h2{font-size:clamp(1.8rem,2.4vw,2.1rem);margin-top:.85rem}
+.rent-copy .rent-facts{font-size:1rem}
+.rent-extras{color:var(--sand);font-size:.92rem}
+.rent-copy .rent-base{margin-top:1.4rem;gap:1.15rem}
+.rent-copy .btn{font-size:.95rem;background:var(--sand);color:var(--ink);border:0;padding:.85rem 1rem}
+.rent-copy .btn:is(:hover,:focus-visible){background:var(--paper)}
+.rent-disclaimer{margin-top:1.15rem;font-size:.81rem;line-height:1.46;color:var(--subtle)}
+@media(max-width:980px){
+ .rent-heading{align-items:flex-start;flex-direction:column;gap:.9rem}
+ .rent-info{max-width:39em}
+ .rent-grid{grid-template-columns:1fr;gap:1.45rem}
+ .rent-card{display:grid;grid-template-columns:46% minmax(0,1fr)}
+ .rent-body{min-width:0;padding:1.45rem}
+ .rent-card .rent-img{aspect-ratio:auto}
+ .rent-card .rent-img img{position:absolute;inset:0}
+ .rent-card h3{font-size:1.55rem}
+}
+@media(max-width:900px){.rentals{scroll-margin-top:-1.05rem}}
+@media(max-width:795px){
+ .rent-dialog{width:min(31rem,94vw)}
+ .rent-dialog .rent-sheet{display:block;max-height:94vh;max-height:94dvh}
+ .rent-dialog .rent-img{height:clamp(10rem,30vh,19rem);height:clamp(10rem,30dvh,19rem)}
+ .rent-copy{padding:1.25rem}
+ .rent-copy .rent-location{padding:0}
+ .rent-copy h2{font-size:1.6rem;margin-top:.58rem}
+ .rent-copy .rent-facts{margin:.92rem 0}
+ .rent-copy .rent-base{gap:1rem;margin-top:1.05rem}
+ .rent-copy .rent-amount{flex-direction:row;align-items:baseline;gap:.55rem}
+ .rent-copy .btn{flex-basis:100%}
+}
+@media(max-width:630px){
+ .rentals{padding-block:2.5rem}
+ .rent-heading{margin-bottom:1.4rem}
+ .rent-heading .eyebrow{margin-bottom:.55rem}
+ .rent-heading h2{font-size:clamp(1.64rem,7.88vw,2.25rem)}
+ .rent-info{font-size:.96rem}
+ .rent-card{display:flex}
+ .rent-card .rent-img{aspect-ratio:3/2}
+ .rent-img span{top:.8rem;left:.8rem}
+ .rent-body{padding:clamp(1rem,5vw,1.6rem)}
+ .rent-card h3{font-size:clamp(1.35rem,6.1vw,1.65rem)}
+ .rent-card .rent-facts{margin:.95rem 0 1.06rem}
+ .rent-card .rent-base{padding-top:.95rem}
+ .rent-copy{font-size:.95rem;line-height:1.5}
+ .rent-copy .rent-facts{font-size:.93rem}
+ .rent-copy .rent-extras{font-size:.88rem;margin-top:.7rem}
+}
+@media(prefers-reduced-motion:reduce){.rent-card,.rent-img img{transition:none}.rent-card:hover img{transform:none}}

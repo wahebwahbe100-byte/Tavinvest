@@ -176,7 +176,7 @@
   if(action==='contact'){
    for(const a of [link(t('Anrufen','Call','اتصال'),'tel:+4915205473707'),link('WhatsApp','https://wa.me/4915205473707',true),link(t('E-Mail','Email','بريد إلكتروني'),'mailto:info@tavinvestproperty.de')])options.append(a);
   }
-  if(action==='gallery')options.append(link(t('Zur Galerie','Open gallery','فتح المعرض'),'index.html#galerie',true));
+  if(action==='gallery')options.append(link(t('Zur Galerie','Open gallery','فتح المعرض'),'neubauprojekte.html#galerie',true));
   if(action==='privacy')options.append(link(t('Datenschutz','Privacy','الخصوصية'),'datenschutz.html#assistent-datenschutz',true));
   if((leadMessages.length&&!mailSent&&!pending)||(!pending&&ready))options.append(actionButton('handoff'));
   if(action==='about')options.append(link(t('Alle Leistungen','All services','كل الخدمات'),'leistungen.html',true));
