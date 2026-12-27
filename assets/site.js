@@ -34,10 +34,12 @@ function displayPhoto(){
  shot.src=photo?reference:full;
  one('#counter').textContent=(current+1)+' / '+series.length;
  one('.legend h3',viewer).textContent=photo?refAlt:one('strong',entry).textContent;
- one('.legend p',viewer).textContent=photo?'Originalaufnahme':kind==='Musterentwurf'?'Musterentwurf · KI-Visualisierung':'KI-Visualisierung';
+ const label=one('.legend p',viewer);
+ label.textContent=photo?'Originalaufnahme':kind||'';
+ label.hidden=!label.textContent;
  const switcher=one('.switch',viewer);
  switcher.hidden=!reference;
- switcher.textContent=photo?'Visualisierung zeigen':'Foto ansehen';
+ switcher.textContent=photo?'Entwurf ansehen':'Foto ansehen';
  all('.stage button',viewer).forEach(b=>b.disabled=series.length<2);
 }
 function advance(step){current=(current+series.length+step)%series.length;original=false;displayPhoto()}
