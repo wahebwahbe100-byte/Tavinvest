@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+ <title>TavInvest</title>
+ <path fill="#202123" stroke="#fff" stroke-width="1.55" d="M22 2.5H42C55.5 2.5 62 9 62 22V34C62 46.5 55.5 53 42 53H28L13.5 61.2Q10.4 63 10.4 59.2V50.2Q2 45.7 2 34V22C2 9 8.5 2.5 22 2.5Z"/>
+ <path transform="translate(18.22 4.93) scale(.26)" d="M7 36h34v112h24V36h34" fill="none" stroke="#fff" stroke-width="12.5" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>

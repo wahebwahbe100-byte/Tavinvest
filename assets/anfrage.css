@@ -1,0 +1,178 @@
+/* Guided contact enquiry. Component widths follow the form column. */
+.kontakt #anfrage.inquiry-wizard{
+  --brass:#dbc49a;--faint:#bfc2bd;--line-soft:#ffffff30;
+  display:block;position:relative;min-width:0;container:inquiry / inline-size;
+  background:#252725;border:1px solid #ffffff24;border-radius:12px;
+  padding:clamp(1.35rem,2.4vw,2.5rem);scroll-margin-top:.75rem;
+}
+.kontakt #anfrage .wizard-intro h2{
+  margin:0 0 .55rem;font-size:clamp(1.65rem,2.45vw,2.45rem);line-height:1.13;
+}
+.wizard-intro>p{font-size:1rem;line-height:1.46;margin-top:0;max-width:35rem}
+.wizard-benefits{
+  display:flex;align-items:center;justify-content:space-between;gap:.45rem;
+  color:#e4e3de;margin:1.05rem 0 0;font-size:.9rem;
+}
+.wizard-benefits>*{display:inline-flex;align-items:center;gap:.55rem;line-height:1.3}
+.wizard-benefits .benefit-icon{
+  color:var(--brass);width:2.1rem;height:2.1rem;padding:.42rem;
+  flex-shrink:0;border-radius:9px;background:#d7b88015;
+}
+.wizard-benefits a{text-decoration:underline;text-decoration-color:#ffffff60;text-underline-offset:.2em}
+.wizard-benefits a:hover{color:var(--brass)}
+.wizard-progress{margin:1.7rem 0 1.42rem;scroll-margin-top:1rem}
+.wizard-progress-list{
+  list-style:none;display:flex;justify-content:space-between;align-items:center;gap:.3rem;
+  margin:0 0 .68rem;padding:0;
+}
+.wizard-progress-list li{display:flex;align-items:center;gap:.45rem;color:var(--faint);font-size:.92rem}
+.wizard-progress-list li span{
+  width:1.55rem;height:1.55rem;display:grid;place-items:center;
+  border-radius:50%;border:1px solid #ffffff47;font-size:.83rem;
+}
+.wizard-progress-list li b{font-weight:400;line-height:1.25}
+.wizard-progress-list li[aria-current=step]{color:var(--brass)}
+.wizard-progress-list li[aria-current=step] span,.wizard-progress-list li.done span{color:#20211f;background:var(--brass);border-color:var(--brass)}
+.wizard-progress-list li[aria-current=step] b{font-weight:700}
+.wizard-meter{height:4px;border-radius:2px;background:#ffffff1a;overflow:hidden}
+.wizard-meter>span{display:block;width:33.333%;height:100%;background:var(--brass);transition:width .24s ease}
+.wizard-step .wizard-actions{scroll-margin-bottom:1.2rem}
+.wizard-step{display:grid;grid-template-columns:minmax(0,1fr);gap:1.1rem;min-width:0}
+.wizard-step h3{font-size:clamp(1.36rem,1.9vw,1.85rem);line-height:1.2;font-weight:400;letter-spacing:-.03em;text-wrap:pretty}
+.wizard-step h3:focus{outline:none}
+.wizard-fieldset{min-width:0;padding:0;border:0;margin:0}
+.wizard-fieldset legend{padding:0 0 .7rem;max-width:100%;font-size:1rem;line-height:1.4;color:#ecebe6}
+.wizard-options,.wizard-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem}
+.wizard-options{grid-auto-rows:1fr}
+.wizard-option,.wizard-choice{position:relative;display:flex;min-width:0;cursor:pointer}
+.kontakt #anfrage :is(.wizard-option,.wizard-choice) input[type=radio]{
+  position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;opacity:0;cursor:pointer;
+  z-index:1;scroll-margin-top:1rem;
+}
+.wizard-card,.choice-face{
+  display:flex;position:relative;width:100%;min-width:0;align-items:center;justify-content:center;
+  background:#1e201f;color:#f5f4ee;border:1px solid #ffffff32;
+  text-align:center;line-height:1.28;border-radius:12px;
+  transition:background .18s,border-color .18s,box-shadow .18s,transform .15s;
+}
+.wizard-card{
+  min-height:7.6rem;flex-direction:column;gap:.75rem;padding:1.15rem .65rem 1rem;
+  font-size:1rem;font-weight:700;letter-spacing:-.012em;
+}
+.wizard-card .tile-title{max-width:100%;min-height:2.56em;display:flex;flex-direction:column;justify-content:center;hyphens:manual;word-break:normal;overflow-wrap:break-word;text-wrap:balance}
+.wizard-card .choice-icon,.choice-face .choice-icon{flex-shrink:0;width:2.12rem;height:2.12rem;color:var(--brass)}
+.service-card{min-height:6.5rem;font-size:.96rem;gap:.58rem}
+.service-card .choice-icon{width:1.82rem;height:1.82rem}
+.wizard-check{
+  position:absolute;top:.52rem;right:.52rem;display:grid;place-items:center;
+  height:1.15rem;width:1.15rem;background:var(--brass);color:#242421;
+  border-radius:50%;opacity:0;transform:scale(.62);
+  transition:opacity .15s,transform .18s;
+}
+.wizard-check .check-icon{height:.84rem;width:.84rem}
+.wizard-card[aria-pressed=true],.wizard-option input:checked+.wizard-card,.wizard-choice input:checked+.choice-face{
+  background:#39372f;box-shadow:inset 0 0 0 .5px var(--brass);border-color:var(--brass);
+}
+.wizard-card[aria-pressed=true] .wizard-check,.wizard-option input:checked+.wizard-card .wizard-check,
+.wizard-choice input:checked+.choice-face .wizard-check{opacity:1;transform:scale(1)}
+.wizard-option input:focus-visible+.wizard-card,.wizard-choice input:focus-visible+.choice-face,.service-card:focus-visible{
+  outline:2px solid #ffe6b4;outline-offset:3px;
+}
+@media (hover:hover){
+  .service-card:hover,.wizard-option:hover .wizard-card,.wizard-choice:hover .choice-face{
+    border-color:var(--brass);transform:translateY(-2px);
+  }
+  .wizard-back:hover,.wizard-copy:hover{border-color:var(--brass);color:var(--brass)}
+}
+.wizard-card:active,.wizard-option:active .wizard-card,.wizard-choice:active .choice-face{transform:scale(.98)}
+/* Property details and contact data. */
+.wizard-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
+.wizard-fields label{min-width:0;font-size:1rem;line-height:1.4}
+.wizard-fields .wide{grid-column:1/-1}
+.kontakt #anfrage .wizard-fields input:not([type=radio]),.kontakt #anfrage .wizard-fields textarea{
+  border-radius:7px;min-height:48px;background:#1e201e;line-height:1.5;
+}
+.kontakt #anfrage .wizard-fields textarea{min-height:8rem}
+.wizard-choices{gap:.62rem;grid-template-columns:minmax(0,1fr)}
+.wizard-choices .choice-face{
+  flex:1;justify-content:flex-start;text-align:left;gap:.68rem;min-height:3.3rem;
+  padding:.78rem .75rem;border-radius:9px;font-size:.94rem;
+}
+.choice-face .choice-icon{width:1.38rem;height:1.38rem}
+.choice-face .wizard-check{position:static;flex-shrink:0;margin-left:auto}
+.choice-face .wizard-check:before{
+  content:"";width:.32rem;height:.55rem;border-bottom:2px solid currentColor;border-right:2px solid currentColor;
+  transform:translateY(-1px) rotate(45deg);
+}
+.wizard-summary{padding:.86rem 1rem;border-left:2px solid var(--brass);background:#ffffff07;color:#d2d3cb;font-size:.94rem;line-height:1.5;overflow-wrap:anywhere}
+.wizard-summary strong{display:block;color:var(--brass);font-weight:700}
+.wizard-summary p{margin:.25rem 0 0}
+.wizard-error{font-size:.94rem;color:#ffd2bd;border-left:2px solid #e8a88a;padding-left:.6rem}
+.wizard-actions{display:flex;gap:.75rem;align-items:stretch;margin-top:.25rem}
+.wizard-back,.wizard-copy,.kontakt #anfrage .wizard-next{
+  display:inline-flex;align-items:center;justify-content:center;gap:.55rem;
+  padding:.75rem 1.25rem;font-size:.96rem;line-height:1.25;min-height:48px;min-width:0;
+  border-radius:8px;font-weight:700;text-align:center;
+}
+.kontakt #anfrage .wizard-next{margin-left:auto;color:#181917;background:var(--brass);border:1px solid var(--brass);min-width:8rem;max-width:100%}
+.kontakt #anfrage .wizard-next:hover,.kontakt #anfrage .wizard-next:focus-visible{background:#eddabb;border-color:#eddabb}
+.wizard-back,.wizard-copy{color:#ebebe5;border:1px solid var(--line-soft);font-weight:400}
+.wizard-back:disabled{opacity:.6;cursor:default}
+.wizard-copy{justify-self:end;min-height:44px;font-size:.9rem}
+.action-icon{flex-shrink:0;width:1.17rem;height:1.17rem}
+.kontakt #anfrage .note{font-size:.89rem;line-height:1.5;margin:0}
+.kontakt #anfrage #status textarea{width:100%;height:12rem}
+@container inquiry (min-width:34rem){
+  .object-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .wizard-choices.zustand{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@container inquiry (min-width:36rem){
+  .service-options{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .service-card{min-height:7.7rem}
+  .service-card .tile-title{max-width:8.25rem}
+}
+@container inquiry (max-width:27.5rem){
+  .wizard-benefits{display:flex;justify-content:space-between;align-items:flex-start;margin-top:.95rem;gap:.35rem}
+  .wizard-benefits>*{display:flex;flex-direction:column;gap:.35rem;text-align:center;font-size:.82rem}
+  .wizard-benefits .benefit-icon{width:2rem;height:2rem;padding:.38rem}
+  .wizard-progress{margin:1.3rem 0 1.1rem}
+  .wizard-progress-list li{font-size:.86rem;gap:.34rem}
+  .wizard-progress-list li span{height:1.36rem;width:1.36rem;font-size:.78rem}
+  .wizard-step{gap:.9rem}
+  .wizard-fields{grid-template-columns:minmax(0,1fr)}
+  .wizard-options{gap:.65rem}
+  .wizard-card{padding:.87rem .56rem;gap:.52rem;min-height:6.9rem;font-size:.94rem}
+  .service-card{min-height:6.08rem;font-size:.91rem}
+  .wizard-card .choice-icon{width:1.85rem;height:1.85rem}
+  .service-card .choice-icon{width:1.64rem;height:1.64rem}
+  .wizard-back,.kontakt #anfrage .wizard-next{padding-inline:1rem;font-size:.92rem;min-width:5.6rem}
+  .wizard-check{top:.4rem;right:.4rem;width:1.05rem;height:1.05rem}
+  .wizard-copy{justify-self:stretch}
+}
+@container inquiry (max-width:18.75rem){
+  .wizard-card{padding:.8rem .35rem;font-size:.89rem;min-height:6.1rem}
+  .wizard-options{gap:.5rem}
+  .service-card{min-height:5.7rem}
+  .wizard-progress-list li{gap:.23rem;font-size:.81rem}
+  .wizard-benefits>*{font-size:.78rem}
+  .wizard-card .multi-title{font-size:clamp(.81rem,5.24cqi,.92rem);letter-spacing:-.03em}
+  .wizard-card:has(.multi-title){padding-inline:.15rem}
+  .wizard-actions{gap:.6rem}
+  .wizard-back,.kontakt #anfrage .wizard-next{padding-inline:.72rem;font-size:.9rem}
+  .wizard-choices .choice-face{padding:.7rem;gap:.48rem;font-size:.88rem}
+  .wizard-actions .action-icon{display:none}
+}
+@container inquiry (max-width:15rem){
+  .wizard-options,.wizard-benefits{display:grid;grid-template-columns:minmax(0,1fr)}
+  .wizard-benefits>*{flex-direction:row;justify-content:flex-start}
+  .wizard-progress-list li{flex-direction:column}
+  .wizard-actions{display:grid;grid-template-columns:1fr}
+  .kontakt #anfrage .wizard-next{width:100%}
+}
+@media(max-width:700px){
+ .kontakt #anfrage.inquiry-wizard{padding:clamp(.85rem,4vw,1.4rem);scroll-margin-top:.5rem}
+ .kontakt #anfrage .wizard-intro h2{font-size:clamp(1.48rem,6.65vw,1.9rem)}
+}
+@media(forced-colors:active){
+  .wizard-card[aria-pressed=true],.wizard-option input:checked+.wizard-card,.wizard-choice input:checked+.choice-face{outline:2px solid Highlight;outline-offset:-3px}
+}
