@@ -70,7 +70,7 @@
   .service-card:hover,.wizard-option:hover .wizard-card{
     border-color:var(--brass);transform:translateY(-2px);
   }
-  .wizard-back:hover,.wizard-copy:hover{border-color:var(--brass);color:var(--brass)}
+  .wizard-back:hover{border-color:var(--brass);color:var(--brass)}
 }
 .wizard-card:active,.wizard-option:active .wizard-card{transform:scale(.98)}
 /* Property details and contact data. */
@@ -86,19 +86,17 @@
 .wizard-summary p{margin:.25rem 0 0}
 .wizard-error{font-size:.94rem;color:#ffd2bd;border-left:2px solid #e8a88a;padding-left:.6rem}
 .wizard-actions{display:flex;gap:.75rem;align-items:stretch;margin-top:.25rem}
-.wizard-back,.wizard-copy,.kontakt #anfrage .wizard-next{
+.wizard-back,.kontakt #anfrage .wizard-next{
   display:inline-flex;align-items:center;justify-content:center;gap:.55rem;
   padding:.75rem 1.25rem;font-size:.96rem;line-height:1.25;min-height:48px;min-width:0;
   border-radius:8px;font-weight:700;text-align:center;
 }
 .kontakt #anfrage .wizard-next{margin-left:auto;color:#181917;background:var(--brass);border:1px solid var(--brass);min-width:8rem;max-width:100%}
 .kontakt #anfrage .wizard-next:hover,.kontakt #anfrage .wizard-next:focus-visible{background:#eddabb;border-color:#eddabb}
-.wizard-back,.wizard-copy{color:#ebebe5;border:1px solid var(--line-soft);font-weight:400}
+.wizard-back{color:#ebebe5;border:1px solid var(--line-soft);font-weight:400}
 .wizard-back:disabled{opacity:.6;cursor:default}
-.wizard-copy{justify-self:end;min-height:44px;font-size:.9rem}
 .action-icon{flex-shrink:0;width:1.17rem;height:1.17rem}
 .kontakt #anfrage .note{font-size:.89rem;line-height:1.5;margin:0}
-.kontakt #anfrage #status textarea{width:100%;height:12rem}
 @container inquiry (min-width:34rem){
   .object-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
@@ -120,7 +118,6 @@
   .service-card .choice-icon{width:1.64rem;height:1.64rem}
   .wizard-back,.kontakt #anfrage .wizard-next{padding-inline:1rem;font-size:.92rem;min-width:5.6rem}
   .wizard-check{top:.4rem;right:.4rem;width:1.05rem;height:1.05rem}
-  .wizard-copy{justify-self:stretch}
 }
 @container inquiry (max-width:18.75rem){
   .wizard-card{padding:.8rem .35rem;font-size:.89rem;min-height:6.1rem}
@@ -182,3 +179,30 @@
 @media(forced-colors:active){
   .wizard-card[aria-pressed=true],.wizard-option input:checked+.wizard-card{outline:2px solid Highlight;outline-offset:-3px}
 }
+
+/* Direct delivery, consent and receipt. */
+.kontakt #anfrage .wizard-permission{
+  display:flex;align-items:flex-start;gap:.7rem;cursor:pointer;color:#e3e3de;
+  font-size:.94rem;line-height:1.55;padding-block:.3rem;
+}
+.kontakt #anfrage .wizard-permission input{
+  flex:0 0 1.2rem;width:1.2rem;height:1.2rem;min-height:0;
+  margin:.16rem 0 0;padding:0;cursor:pointer;accent-color:var(--brass);
+}
+.kontakt #anfrage .wizard-permission input:focus-visible{
+  outline:2px solid var(--brass);outline-offset:3px;
+}
+.kontakt #anfrage .wizard-permission a{color:var(--brass)}
+#anfrage [data-step="3"] .wizard-actions{scroll-margin-bottom:5rem}
+#anfrage #status:empty{display:none}
+#anfrage #status:not(:empty){
+  border-left:2px solid var(--brass);padding:.55rem .85rem;
+  background:#ffffff06;color:var(--paper);scroll-margin-block:1.5rem;
+}
+#anfrage #status[data-state=error]{border-color:#e8a88a;color:#ffddca}
+#anfrage .wizard-next:disabled{opacity:.7;cursor:progress}
+#anfrage #wizard-success{padding:1.1rem 0}
+#anfrage #wizard-success svg{width:3.2rem;color:var(--brass);margin-bottom:1.2rem}
+#anfrage #sent-heading{font-size:clamp(1.48rem,2.4vw,2.25rem);line-height:1.16;outline:none}
+#anfrage #wizard-success p{margin-top:.8rem;max-width:32em}
+#anfrage #wizard-restart{margin-top:1.5rem}

@@ -12,10 +12,10 @@
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="assets/style.css?v=26">
 <link rel="stylesheet" href="assets/kontakt.css?v=9">
-<link rel="stylesheet" href="assets/anfrage.css?v=19">
+<link rel="stylesheet" href="assets/anfrage.css?v=32">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"TavInvest Property GmbH","url":"https://www.tavinvestproperty.de/","email":"info@tavinvestproperty.de","telephone":"+4915205473707","address":{"@type":"PostalAddress","streetAddress":"Dinkelweg 21","postalCode":"29614","addressLocality":"Soltau","addressCountry":"DE"}}</script>
-<script defer src="assets/site.js?v=21"></script>
-<script defer src="assets/anfrage.js?v=19"></script><link rel="stylesheet" href="assets/assistent.css?v=18">
+<script defer src="assets/site.js?v=32"></script>
+<script defer src="assets/anfrage.js?v=32"></script><link rel="stylesheet" href="assets/assistent.css?v=18">
 <script defer src="assets/wissen.js?v=16"></script>
 <script defer src="assets/dialog.js?v=18"></script>
 <script defer src="assets/assistent.js?v=30"></script>
@@ -110,11 +110,17 @@
 <label class="wide">Telefon<small id="phone-note"> (optional)</small><input type="tel" name="telefon" autocomplete="tel" maxlength="35"></label>
 <label class="wide">Weitere Informationen <small>(optional)</small><textarea name="nachricht" rows="4" maxlength="1200" placeholder="Was möchten Sie uns noch mitteilen?"></textarea></label>
 </div>
-<p class="note">* Pflichtfelder. Informationen zum Umgang mit Ihren Angaben finden Sie in unserer <a href="datenschutz.html">Datenschutzerklärung</a>.</p>
+<label class="wizard-permission note"><input type="checkbox" name="consent" required><span>Ich habe die <a href="datenschutz.html#anfragen" target="_blank" rel="noopener noreferrer">Datenschutzerklärung</a> zur Kenntnis genommen und möchte, dass TavInvest meine Anfrage bearbeitet. *</span></label>
+<p class="note">* Pflichtfelder</p>
 <p class="wizard-error" data-step-error="3" role="alert" hidden></p>
-<div class="wizard-actions"><button type="button" class="wizard-back" data-back>Zurück</button><button class="btn wizard-next" type="submit"><svg class="action-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4.5" width="19" height="15" rx="2"/><path d="m3.5 6 8.5 7L20.5 6"/></svg><span class="submit-label">E-Mail vorbereiten</span></button></div>
-<button type="button" class="wizard-copy" id="copy"><svg class="action-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15.5 5V4.5A1.5 1.5 0 0 0 14 3H5a2 2 0 0 0-2 2v10a1.5 1.5 0 0 0 1.5 1.5H5"/></svg>Anfragetext kopieren</button>
-<p class="note" id="status" role="status">Die Anfrage öffnet sich in Ihrem E-Mail-Programm. Dort können Sie sie prüfen und absenden.</p>
+<div class="wizard-actions"><button type="button" class="wizard-back" data-back>Zurück</button><button class="btn wizard-next" type="submit" disabled><svg class="action-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4.5" width="19" height="15" rx="2"/><path d="m3.5 6 8.5 7L20.5 6"/></svg><span class="submit-label">Anfrage senden</span></button></div>
+<p class="note" id="status" role="status" aria-live="polite" aria-atomic="true" tabindex="-1"></p>
+</section>
+<section id="wizard-success" aria-labelledby="sent-heading" hidden>
+<svg aria-hidden="true" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="24" cy="24" r="21"/><path d="m14 24 7 7 14-15"/></svg>
+<h2 id="sent-heading" tabindex="-1">Vielen Dank für Ihre Anfrage!</h2>
+<p>Ihre Anfrage wurde an TavInvest gesendet. Wir melden uns bei Ihnen.</p>
+<button type="button" class="wizard-back" id="wizard-restart">Neue Anfrage stellen</button>
 </section>
 <label class="hp" aria-hidden="true">Webseite<input name="website" tabindex="-1" autocomplete="off"></label>
 <noscript><style>#anfrage .wizard-step,#anfrage .wizard-progress{display:none}</style>Für das Schritt-für-Schritt-Formular aktivieren Sie bitte JavaScript. Alternativ schreiben Sie uns an <a href="mailto:info@tavinvestproperty.de">info@tavinvestproperty.de</a>.</noscript>

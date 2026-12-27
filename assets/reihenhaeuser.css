@@ -1,0 +1,104 @@
+/* The rendering and the three original plans share one project. */
+.phase-pics [data-stage="1"]{display:grid;align-items:center}
+.phase-pics [data-stage="1"] a{display:block;width:100%}
+.phase-pics [data-stage="1"] img{height:auto;object-fit:contain}
+.phase-pics [data-stage="1"] a:focus-visible{outline-offset:-3px}
+#phase1 a{color:var(--sand);display:inline-block}
+@media (max-width:700px){
+ .process .shell .phase-pics:has([data-stage="1"]:not([hidden])){aspect-ratio:1672/941}
+}
+.townhouse{
+ display:grid;grid-template-columns:minmax(0,1.42fr) minmax(0,1fr);
+ gap:clamp(2rem,4.35vw,5.75rem);align-items:center;
+ padding-block:clamp(2.6rem,4.15vw,5rem);
+ border-bottom:1px solid var(--line)
+}
+.townhouse-image{display:block;position:relative}
+.townhouse-image img{width:100%;height:auto}
+.townhouse-expand{
+ display:grid;place-items:center;position:absolute;bottom:1rem;right:1rem;
+ width:2.7rem;height:2.7rem;color:white;background:#151515ba
+}
+.townhouse-expand svg{width:1.45rem}
+.townhouse-copy .eyebrow{font-size:clamp(.72rem,.87vw,1rem);letter-spacing:.2em;margin-bottom:.6rem}
+.townhouse-copy h2{font-size:clamp(2rem,3vw,3.8rem)}
+.townhouse-copy h2+p{margin-top:.85em;line-height:1.55;max-width:34em;font-size:clamp(1rem,1.13vw,1.27rem)}
+.townhouse-copy h3{margin:1.25em 0 .72em;font-size:clamp(1.05rem,1.21vw,1.38rem)}
+.plan-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(.6rem,1.05vw,1.3rem)}
+.plan-strip a,.townhouse-image{cursor:zoom-in}
+.plan-paper{display:block;aspect-ratio:1.42;background:white;outline:1px solid transparent;outline-offset:3px}
+.plan-paper img{object-fit:contain;width:100%;height:100%}
+.plan-label{display:flex;align-items:center;justify-content:space-between;font-size:clamp(.85rem,.99vw,1.1rem);line-height:1.4;margin-top:.62em}
+.plan-label svg{width:1.15em;color:var(--sand);flex:none}
+.townhouse-copy .btn{margin-top:clamp(1.35rem,1.9vw,2.4rem)}
+.plan-strip a:is(:hover,:focus-visible) .plan-label{color:var(--sand)}
+.plan-strip a:is(:hover,:focus-visible) .plan-paper{outline-color:var(--sand)}
+.townhouse-image:is(:hover,:focus-visible) .townhouse-expand{color:#141414;background:var(--paper)}
+@media(prefers-reduced-motion:no-preference){
+ .townhouse-expand,.plan-label,.plan-paper{transition:background .22s,color .22s,outline-color .22s}
+}
+@media(min-width:901px) and (max-width:1160px){
+ .townhouse{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:3.2vw}
+ .plan-label svg{display:none}
+ .plan-label{justify-content:center}
+}
+@media(max-width:900px){
+ .townhouse{grid-template-columns:minmax(0,1fr);gap:1.55rem;padding-block:2rem var(--space)}
+ .townhouse-copy h2+p{max-width:39em}
+ .townhouse-copy .eyebrow{margin-bottom:.55rem}
+ .plan-label{font-size:clamp(.84rem,2.8vw,1rem)}
+ .plan-paper{aspect-ratio:1.5}
+}
+@media(max-width:550px){
+ .townhouse{padding-top:1.5rem;gap:1.4rem}
+ .townhouse-copy h2{font-size:clamp(1.8rem,8vw,2.3rem)}
+ .townhouse-copy .eyebrow{font-size:.7rem;letter-spacing:.16em}
+ .townhouse-copy h2+p{margin-top:.7em}
+ .plan-strip{gap:2.25vw}
+ .plan-paper{aspect-ratio:1.23}
+ .plan-label{justify-content:center;letter-spacing:-.02em;font-size:clamp(.74rem,3.5vw,.96rem)}
+ .plan-label svg{display:none}
+ .townhouse-expand{bottom:.6rem;right:.6rem;width:2.25rem;height:2.25rem}
+ .townhouse-expand svg{width:1.28rem}
+}
+#plan-view{
+ background:#1b1c1c;overflow:hidden;overscroll-behavior:contain;
+ width:min(94vw,86rem);height:92vh;height:92dvh;
+ grid-template-rows:auto minmax(0,1fr) auto
+}
+#plan-view[open]{display:grid}
+#plan-view::backdrop{background:#090b0ceb}
+.plan-bar,.plan-controls,.plan-scale{display:flex;align-items:center}
+.plan-bar,.plan-controls{padding:.52rem .88rem;gap:.45rem}
+#plan-name{margin:0 auto 0 .45rem;font-size:clamp(1.1rem,1.7vw,1.55rem);letter-spacing:-.02em}
+#plan-view :is(button,a){
+ display:flex;align-items:center;justify-content:center;min-width:44px;height:44px;
+ font-size:1rem;touch-action:manipulation;font-variant-numeric:tabular-nums
+}
+#plan-view :is(button,a):not(:disabled):hover{background:#ffffff12;color:var(--sand)}
+#plan-view button:disabled{opacity:.33;cursor:default}
+#plan-view svg{width:1.4rem}
+.plan-controls{justify-content:space-between}
+#plan-fit{min-width:5.4em}
+.plan-scale{border-inline:1px solid var(--line);padding-inline:.75rem}
+.plan-canvas{
+ overflow:auto;min-width:0;min-height:0;
+ background:#fff;cursor:zoom-in;overscroll-behavior:contain;color-scheme:light;
+ touch-action:pan-x pan-y pinch-zoom;outline-offset:-3px
+}
+.plan-canvas[data-photo]{background:#111}
+.plan-canvas.zoomed{cursor:grab}
+.plan-canvas.dragging{cursor:grabbing}
+.plan-space{display:grid;place-items:center;min-width:100%;min-height:100%;user-select:none;-webkit-user-select:none}
+.plan-space img{max-width:none;pointer-events:none}
+@media(max-width:700px),(max-height:520px){
+ #plan-view{width:100vw;height:100vh;height:100dvh;border:0}
+ .plan-bar,.plan-controls{padding:.3rem max(.5rem,env(safe-area-inset-right)) .3rem max(.5rem,env(safe-area-inset-left));gap:.15rem}
+ .plan-bar{padding-top:max(.3rem,env(safe-area-inset-top))}
+ .plan-controls{padding-bottom:max(.3rem,env(safe-area-inset-bottom))}
+ .plan-scale{padding-inline:.2rem}
+}
+@media(max-width:350px){.plan-label{font-size:.705rem}}
+/* Avoid masking plans and labels on small screens. */
+#assistent-launch.plan-overlap:not(:focus-within),
+#assistent-launch.plan-invite-overlap:not(:focus-within) :is(.mi-invite,.mi-shrink){visibility:hidden}

@@ -4,8 +4,12 @@
  if(!form)return;
  const q=(s,root=form)=>root.querySelector(s),qa=(s,root=form)=>Array.from(root.querySelectorAll(s));
  const topic=q('#topic'),objects=q('#object-options'),details=q('#wizard-details'),summary=q('#wizard-summary');
- const status=q('#status'),copy=q('#copy'),message=form.elements.nachricht;
- const defaultStatus=status.textContent;
+ const status=q('#status'),message=form.elements.nachricht;
+ const send=q('button[type="submit"]'),sendLabel=q('.submit-label');
+ const consent=form.elements.namedItem('consent');
+ const finalStep=q('[data-step="3"]'),receipt=q('#wizard-success');
+ let sending=false,delivered=false;
+ const defaultStatus="";
  const title=q('#wizard-title'),firstHeading=q('#wizard-step-one');
  const services=q('#service-options'),serviceButtons=qa('button[data-service]',services);
  const changeService=q('#edit-service'),stepLabel=q('.wizard-progress-list li b');
@@ -315,7 +319,7 @@
   });
   const meter=q('.wizard-meter');meter.setAttribute('aria-valuenow',String(n));meter.setAttribute('aria-label','Schritt '+n+' von 3');
   q('.wizard-meter>span').style.width=(n*100/3)+'%';
-  if(n===3){updateContact();refreshSummary()}
+  if(n===3){updateContact();refreshSummary();setStatus('')}
   if(scroll)focusStep(n);
  }
  function advance(){
@@ -328,35 +332,117 @@
  qa('[data-next]').forEach(el=>el.addEventListener('click',advance));
  qa('[data-back]').forEach(el=>el.addEventListener('click',()=>{if(step>1)show(step-1)}));
  form.addEventListener('input',e=>{setStatus(defaultStatus);error(step);if(e.target.setCustomValidity)e.target.setCustomValidity('')});
- function draft(){
-  const rows=detailRows().concat(choiceRows(contactOptions));
-  const content=value('nachricht');
-  const body=['Guten Tag,','','mein Anliegen: '+currentLabel(),...rows,...(content?['',content]:[]),'','Mit freundlichen Grüßen',value('name'),value('email'),value('telefon')].filter(s=>s!==null).join('\r\n');
-  const subject=currentLabel()+' – '+value('name');
-  return {body,href:'mailto:info@tavinvestproperty.de?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body)};
+ function setStatus(s,state=''){
+  status.textContent=s;
+  status.dataset.state=state;
  }
- function setStatus(s){status.textContent=s}
  function validFinal(){
   if(!topic.value||(isSale()&&!chosenObject())){show(1);stepValid(1);return false}
   if((isSale()||topic.value==='grund')&&!value('ort')){show(2);stepValid(2);return false}
-  return stepValid(3);
+  if(!stepValid(3))return false;
+  if(!consent.checked){
+   error(3,'Bitte bestätigen Sie die Datenschutzerklärung.');
+   consent.focus();
+   return false;
+  }
+  return true;
  }
- copy.addEventListener('click',async()=>{
-  if(!validFinal())return;
-  const text=draft().body;
-  try{await navigator.clipboard.writeText(text);setStatus('Anfragetext kopiert. Sie können ihn in Ihre E-Mail einfügen.')}
-  catch{setStatus('Kopieren Sie den folgenden Anfragetext in Ihr E-Mail-Programm.');const area=document.createElement('textarea');area.value=text;area.readOnly=true;area.setAttribute('aria-label','Anfragetext');status.append(area);area.select()}
+
+ // The assistant and the form use the same mail service and field names.
+ function enquiry(){
+  const lines=['Anliegen: '+currentLabel(),...detailRows(),...choiceRows(contactOptions)];
+  if(value('nachricht'))lines.push('','Weitere Informationen:',value('nachricht'));
+  return {name:value('name'),email:value('email'),phone:value('telefon'),
+   message:lines.join('\n'),website:value('website'),consent:consent.checked,lang:'de'};
+ }
+ async function mailEndpoint(signal){
+  if(location.protocol==='file:')throw new Error('local');
+  const response=await fetch('groq.json',{mode:'same-origin',cache:'no-store',
+    credentials:'omit',redirect:'error',signal});
+  if(!response.ok)throw new Error('setup');
+  const cfg=await response.json();
+  const base=new URL(cfg.worker);
+  if(base.protocol!=='https:'||base.port||base.username||base.password||
+     base.search||base.hash||base.pathname!=='/'||
+     !/^[a-z0-9][a-z0-9-]{0,62}\.wahebwahbe100\.workers\.dev$/.test(base.hostname)){
+   throw new Error('setup');
+  }
+  return base.origin+'/enquiry';
+ }
+ function success(){
+  delivered=true;
+  form.reset();
+  saved.clear();detailKey='';topic.value='';
+  details.replaceChildren();summary.replaceChildren();
+  q('.wizard-intro').hidden=true;q('.wizard-progress').hidden=true;
+  finalStep.hidden=true;receipt.hidden=false;
+  setStatus('');
+  q('#sent-heading').focus({preventScroll:true});
+  form.scrollIntoView({block:'start',behavior:'instant'});
+ }
+ q('#wizard-restart').addEventListener('click',()=>{
+  if(sending)return;
+  receipt.hidden=true;delivered=false;
+  q('.wizard-intro').hidden=false;q('.wizard-progress').hidden=false;
+  updateContact();refreshTopic();show(1);
  });
- form.addEventListener('submit',e=>{
+ form.addEventListener('submit',async e=>{
   e.preventDefault();
+  if(sending||delivered)return;
   if(step<3){advance();return}
-  if(form.elements.website.value||!validFinal())return;
-  setStatus('Bitte senden Sie den Entwurf in Ihrem E-Mail-Programm ab. Alternativ können Sie den Anfragetext kopieren.');
-  location.href=draft().href;
+  if(!validFinal())return;
+  if(form.elements.website.value){
+   error(3,'Bitte lassen Sie das Feld „Webseite“ leer.');return;
+  }
+  const payload=enquiry();
+  const controls=qa('input,textarea,select,button',finalStep).filter(el=>!el.disabled);
+  sending=true;
+  controls.forEach(el=>{el.disabled=true});
+  sendLabel.textContent='Wird gesendet …';
+  setStatus('Ihre Anfrage wird gesendet …','busy');
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),22000);
+  let requested=false;
+  try{
+   const url=await mailEndpoint(controller.signal);
+   requested=true;
+   const response=await fetch(url,{
+    method:'POST',mode:'cors',credentials:'omit',redirect:'error',
+    referrerPolicy:'no-referrer',signal:controller.signal,
+    headers:{'Content-Type':'application/json','Accept':'application/json'},
+    body:JSON.stringify(payload)
+   });
+   if(response.status===429)throw new Error('limit');
+   if([400,413,422].includes(response.status))throw new Error('fields');
+   if([403,404,405,503].includes(response.status))throw new Error('setup');
+   const data=await response.json().catch(()=>null);
+   if(!response.ok||data?.sent!==true)throw new Error('unconfirmed');
+   success();
+  }catch(err){
+   let msg='Der Versand konnte nicht bestätigt werden. Ihre Angaben bleiben im Formular erhalten. Bitte prüfen Sie vor einem erneuten Versand, ob Ihre Anfrage angekommen ist.';
+   if(err.message==='local')msg='Bitte öffnen Sie das Formular auf der Website von TavInvest, um Ihre Anfrage zu senden.';
+   else if(err.message==='limit')msg='Zu viele Anfragen. Bitte warten Sie einen Moment und versuchen Sie es erneut.';
+   else if(err.message==='fields')msg='Bitte prüfen Sie Ihre Angaben und versuchen Sie es erneut.';
+   else if(!requested||err.message==='setup')msg='Der Versand ist derzeit nicht verfügbar. Bitte versuchen Sie es später erneut oder schreiben Sie uns an info@tavinvestproperty.de.';
+   setStatus(msg,'error');
+   status.focus({preventScroll:true});
+   status.scrollIntoView({block:'nearest'});
+  }finally{
+   clearTimeout(timer);
+   controls.forEach(el=>{el.disabled=false});
+   sendLabel.textContent='Anfrage senden';
+   sending=false;
+  }
  });
+ send.disabled=false;
  const wanted=new URLSearchParams(location.search).get('thema');
  topic.value=Object.hasOwn(labels,wanted)?wanted:'';
  refreshTopic();show(1,{scroll:false});
+ // Only use the known project name. The visitor can edit it in step two.
+ if(wanted==='neubau' && new URLSearchParams(location.search).get('projekt')==='reihenhaeuser'){
+   const projectField=form.elements.namedItem('info0');
+   if(projectField&&!projectField.value)projectField.value='Drei Reihenhäuser';
+ }
  // TavInvest passes only editable enquiry fields after a deliberate click. Never import contact data.
  function useDraft(d) {
    if(!d||!Object.hasOwn(labels,d.thema))return false;

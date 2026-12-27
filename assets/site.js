@@ -80,55 +80,6 @@ all('.gallery').forEach(g=>{
  if(more)more.onclick=()=>{expanded=!expanded;refresh();if(!expanded)g.scrollIntoView({block:'start'})};
 });
 
-const form=one('#anfrage');
-if(form&&!form.hasAttribute('data-wizard')){
- const topic=one('#topic'),extra=one('#extra'),message=form.elements.nachricht,status=one('#status');
- const fields={
-  miete:['Zimmer ab','Kaltmiete bis (€)','Gewünschter Einzugstermin, Ausstattung oder Besichtigungswunsch …'],
-  kauf:['Immobilienart','Kaufpreis bis (€)','Welche Lage, Größe und Ausstattung wünschen Sie sich?'],
-  verkauf:['Wohnfläche (m²)','Baujahr','Beschreiben Sie Ihre Immobilie und den gewünschten Verkaufszeitpunkt.'],
-  grund:['Grundstücksfläche (m²)','Aktuelle Nutzung','Wo befindet sich das Grundstück? Gibt es bereits eine Bebauung?'],
-  neubau:['Vorhaben','Zeitrahmen','Was möchten Sie über unsere Projekte erfahren?'],
-  verwaltung:['Objektanschrift','Wohnung oder Bereich','Was können wir für Sie erledigen?'],
-  termin:['Wunschtermin','Alternative','Welches Thema möchten Sie mit uns besprechen?'],
-  sonstiges:['','','Wie können wir Ihnen helfen?']
- };
- const memory={};let last='';
- function select(){
-  if(last)memory[last]=all('input',extra).map(i=>i.value);
-  const a=fields[topic.value];last=topic.value;
-  extra.innerHTML=a[0]?a.slice(0,2).map((text,i)=>'<label>'+text+' <small>(optional)</small><input name="info'+i+'" maxlength="100"></label>').join(''):'';
-  all('input',extra).forEach((input,i)=>input.value=memory[last]?.[i]||'');
-  message.placeholder=a[2];
- }
- const wanted=new URLSearchParams(location.search).get('thema');
- if(Object.hasOwn(fields,wanted))topic.value=wanted;
- topic.onchange=select;select();
- function draft(){
-   const data=new FormData(form),extras=fields[topic.value].slice(0,2).map((t,i)=>data.get('info'+i)?.trim()?t+': '+data.get('info'+i).trim():'').filter(Boolean);
-   const name=data.get('name').trim(),subject=topic.selectedOptions[0].text+' – '+name;
-   const body=['Guten Tag,','','mein Anliegen: '+topic.selectedOptions[0].text,data.get('ort').trim()?'Ort: '+data.get('ort').trim():null,...extras,'',message.value.trim(),'','Mit freundlichen Grüßen',name,data.get('email').trim(),data.get('telefon').trim()||null].filter(s=>s!==null).join('\r\n');
-   return {subject,body,href:'mailto:info@tavinvestproperty.de?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body)}
- }
- function validate(){
-  for(const field of [form.elements.name,message]){
-    field.setCustomValidity(field.value.trim()?'':'Bitte füllen Sie dieses Feld aus.');
-    field.oninput=()=>field.setCustomValidity('');
-  }
-  return form.reportValidity()
- }
- one('#copy').onclick=async()=>{
-  if(!validate())return;
-  try{await navigator.clipboard.writeText(draft().body);status.textContent='Anfrage kopiert. Sie können den Text an info@tavinvestproperty.de senden.'}
-  catch{const area=document.createElement('textarea');area.value=draft().body;area.readOnly=true;status.textContent='Bitte kopieren Sie den folgenden Text in Ihre E-Mail an info@tavinvestproperty.de.';status.append(area);area.select()}
- };
- form.onsubmit=e=>{
-  e.preventDefault();if(!validate()||form.elements.website.value)return;
-  status.textContent='Bitte senden Sie den Entwurf in Ihrem E-Mail-Programm ab. Falls es sich nicht öffnet, kopieren Sie Ihre Anfrage und schicken Sie sie an info@tavinvestproperty.de.';
-  location.href=draft().href;
- };
-}
-
 all('[data-show]').forEach(button=>button.onclick=()=>{
  const key=button.dataset.show;
  all('[data-show]').forEach(item=>item.setAttribute('aria-pressed',String(item===button)));
