@@ -4,20 +4,24 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#222223">
 <title>Mietangebote | TavInvest Property GmbH</title>
-<meta name="description" content="Wohnung mieten im Raum Soltau. Fragen Sie verfügbare Mietwohnungen nach gewünschter Lage, Zimmerzahl und Budget bei TavInvest an.">
+<meta name="description" content="Reihenhäuser und Wohnungen im Raum Soltau mieten. Informieren Sie sich über Grundrisse, Mietpreise und den geplanten Einzug.">
 <meta property="og:title" content="Mietangebote | TavInvest Property GmbH">
-<meta property="og:description" content="Wohnung mieten im Raum Soltau. Fragen Sie verfügbare Mietwohnungen nach gewünschter Lage, Zimmerzahl und Budget bei TavInvest an.">
+<meta property="og:description" content="Reihenhäuser und Wohnungen im Raum Soltau mieten. Informieren Sie sich über Grundrisse, Mietpreise und den geplanten Einzug.">
 <meta property="og:type" content="website">
-<meta property="og:image" content="https://www.tavinvestproperty.de/assets/bilder/wohngarten.webp">
+<meta property="og:image" content="https://www.tavinvestproperty.de/assets/reihenhaeuser/gartenseite.webp">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="assets/style.css?v=26">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"TavInvest Property GmbH","url":"https://www.tavinvestproperty.de/","email":"info@tavinvestproperty.de","telephone":"+4915205473707","address":{"@type":"PostalAddress","streetAddress":"Dinkelweg 21","postalCode":"29614","addressLocality":"Soltau","addressCountry":"DE"}}</script>
 <script defer src="assets/site.js?v=29"></script><link rel="stylesheet" href="assets/assistent.css?v=18">
 <script defer src="assets/wissen.js?v=16"></script>
 <script defer src="assets/dialog.js?v=18"></script>
-<script defer src="assets/assistent.js?v=30"></script>
+<script defer src="assets/versand.js?v=33"></script>
+<script defer src="assets/assistent.js?v=33"></script>
 <link rel="stylesheet" href="assets/ansichten.css?v=26">
 <link rel="stylesheet" href="assets/wohnungen.css?v=21">
+<link rel="stylesheet" href="assets/reihenhaeuser.css?v=34">
+<script defer src="assets/neubauprojekte.js?v=34"></script>
+<script defer src="assets/reihenhaeuser.js?v=34"></script>
 </head>
 <body class="mietangebote"><a class="skip" href="#inhalt">Zum Inhalt</a>
 <header class="mast" id="seitenanfang">
@@ -37,12 +41,22 @@
 <main id="inhalt">
 <section class="intro page-hero"><picture class="page-photo" aria-hidden="true"><source media="(max-width: 700px), (max-width: 900px) and (orientation: portrait)" srcset="assets/mobil/mietangebote.webp" width="720" height="1086"><img fetchpriority="high" src="assets/bilder/wohngarten.webp" alt="" decoding="async" width="1536" height="1024"></picture>
 <div class="shell"><p class="eyebrow">Mietangebote</p>
-<h1>Eine Wohnung mieten</h1><p class="lead">Entdecken Sie drei Wohnbeispiele in Soltau und teilen Sie uns Ihre Wünsche mit.</p></div>
+<h1>Häuser und Wohnungen mieten</h1><p class="lead">Entdecken Sie unsere Neubauprojekte zur Miete und Wohnbeispiele in Soltau.</p></div>
 </section>
+<div data-projekte="miete">
+<section id="reihenhaeuser" class="shell townhouse showcase" aria-labelledby="townhouse-title">
+  <a class="townhouse-image" href="assets/reihenhaeuser/gartenseite.webp"><img src="assets/reihenhaeuser/gartenseite.webp" alt="Gartenansicht der drei Reihenhäuser in Soltau-Wolterdingen" width="1672" height="941"></a>
+  <div class="townhouse-copy"><p class="eyebrow">Soltau-Wolterdingen</p>
+  <h2 id="townhouse-title">Drei Reihenhäuser zur Miete</h2>
+  <p>Neubau mit eigener Terrasse. Die Grundrisse zeigen alle drei Etagen.</p>
+  <div class="project-fallback"><a class="under" href="assets/reihenhaeuser/erdgeschoss.webp">Erdgeschoss</a> <a class="under" href="assets/reihenhaeuser/obergeschoss.webp">Obergeschoss</a> <a class="under" href="assets/reihenhaeuser/dachgeschoss.webp">Dachgeschoss</a></div>
+  <a class="btn" href="kontakt.html?thema=neubau&amp;projekt=reihenhaeuser#anfrage">Reihenhaus anfragen</a></div>
+</section>
+</div>
 <section class="rentals shell" id="wohnungen" aria-labelledby="rent-title">
  <div class="rent-heading">
-  <div><p class="eyebrow">2 bis 4 Zimmer</p><h2 id="rent-title">Wohnen in Soltau</h2></div>
-  <p class="rent-info">Die Bilder und Preise sind Beispiele. Welche Wohnungen gerade frei sind, erfahren Sie auf Anfrage.</p>
+  <div><p class="eyebrow">2 bis 4 Zimmer</p><h2 id="rent-title">Wohnbeispiele in Soltau</h2></div>
+  <p class="rent-info">Die drei Wohnungen und ihre Preise sind Beispiele. Welche Wohnungen gerade frei sind, erfahren Sie auf Anfrage.</p>
  </div>
  <div class="rent-grid">
   <article class="rent-card">
@@ -143,5 +157,24 @@
    <p class="rent-disclaimer">Beispiel mit KI-generiertem Bild und Musterpreis. Kein konkretes Mietangebot.</p>
   </div>
  </div>
+</dialog>
+<dialog id="plan-view" aria-labelledby="plan-name">
+  <div class="plan-bar">
+    <h2 id="plan-name" aria-live="polite"></h2>
+    <a id="plan-save" download title="Original herunterladen" aria-label="Original herunterladen"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg></a>
+    <button type="button" aria-label="Ansicht schließen" id="plan-close" autofocus><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
+  </div>
+  <div class="plan-canvas" tabindex="0" role="region" aria-label="Bildansicht">
+    <div class="plan-space"><img alt="" draggable="false"></div>
+  </div>
+  <div class="plan-controls">
+    <button type="button" id="plan-back" aria-label="Vorherige Ansicht"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div class="plan-scale">
+      <button type="button" id="plan-less" aria-label="Verkleinern"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/></svg></button>
+      <button type="button" id="plan-fit" aria-label="Ganzes Bild einpassen" title="Ganzes Bild einpassen">100 %</button>
+      <button type="button" id="plan-more" aria-label="Vergrößern"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5v14"/></svg></button>
+    </div>
+    <button type="button" id="plan-next" aria-label="Nächste Ansicht"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
+  </div>
 </dialog>
 </body></html>

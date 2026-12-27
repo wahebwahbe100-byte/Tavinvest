@@ -1,8 +1,67 @@
 'use strict';
 (() => {
+  const root = document.querySelector('[data-projekte]');
+  const catalogue = window.TavInvestProjekte;
+  if (!root || !Array.isArray(catalogue)) return;
+  const rentals = root.dataset.projekte === 'miete';
+  const euro = new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR',minimumFractionDigits:0,maximumFractionDigits:2});
+  const escape = value => String(value).replace(/[&<>"']/g, ch =>
+    ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[ch]);
+  const icon = path => '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="'+path+'"/></svg>';
+  const expand = icon('M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6');
+  const area = icon('M4 3h16v18H4zM4 13h6m4 0h6M10 3v5M10 13v8');
+  const calendar = icon('M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM7 3v4m10-4v4M3 10h18m-14 5h3m4 0h3');
+  function prices(miete) {
+    if (!miete) return '';
+    const {kalt, nebenkosten} = miete;
+    if (![kalt,nebenkosten].every(Number.isFinite)) return '<p class="project-on-request">Miete auf Anfrage</p>';
+    return `<div class="project-prices"><h3>Monatliche Miete pro Haus</h3>
+      <dl>
+        <div><dt>Kaltmiete</dt><dd>${euro.format(kalt)}</dd></div>
+        <div><dt>Nebenkosten</dt><dd>${euro.format(nebenkosten)}</dd></div>
+        <div><dt>Gesamtmiete</dt><dd>${euro.format(kalt+nebenkosten)}</dd></div>
+      </dl></div>`;
+  }
+  function card(p,position) {
+    const id = escape(p.id);
+    const [main,...plans] = p.bilder;
+    function picture([label,filename,w,h,alt],isPlan) {
+      const src = 'assets/'+encodeURIComponent(p.id)+'/'+encodeURIComponent(filename);
+      const img = `<img src="${src}" width="${Number(w)}" height="${Number(h)}" alt="${escape(alt)}" decoding="async" ${position?'loading="lazy"':''}>`;
+      return `<a class="${isPlan?'plan-link':'townhouse-image'}" href="${src}" data-drawing="${escape(label)}" aria-label="${isPlan?'Grundriss ':''}${escape(label)} vergrößern">
+        ${isPlan?`<span class="plan-paper">${img}</span><span class="plan-label">${escape(label)}${expand}</span>`:
+          img+'<span class="project-render">Visualisierung</span><span class="townhouse-expand">'+expand+'</span>'}
+      </a>`;
+    }
+    const date = p.erstbezug ? escape(p.erstbezug.split('-').reverse().join('.')) : '';
+    return `<section class="shell townhouse showcase" id="${id}" aria-labelledby="titel-${id}">
+      <div class="townhouse-visual">
+        ${picture(main,false)}
+        ${plans.length?`<div class="project-plans"><h3 id="plaene-${id}">Grundrisse</h3>
+          <div class="plan-strip" role="group" aria-labelledby="plaene-${id}">${plans.map(plan=>picture(plan,true)).join('')}</div>
+        </div>`:''}
+      </div>
+      <div class="townhouse-copy">
+        <p class="eyebrow">${escape(p.ort)}</p>
+        <h2 id="titel-${id}">${escape(p.titel)}${p.miete?' zur Miete':''}</h2>
+        <dl class="project-facts">
+          <div><dt>${area}Wohnfläche je Haus</dt><dd>${escape(p.flaeche)}</dd></div>
+          ${date?`<div><dt>${calendar}Erstbezug geplant</dt><dd><time datetime="${escape(p.erstbezug)}">${date}</time></dd></div>`:''}
+        </dl>
+        <p class="project-description">${escape(p.text)}</p>
+        ${prices(p.miete)}
+        <a class="btn" href="kontakt.html?thema=neubau&amp;projekt=${encodeURIComponent(p.id)}#anfrage">${escape(p.anfrage || 'Projekt anfragen')}${icon('M4 12h16m-6-6 6 6-6 6')}</a>
+      </div>
+    </section>`;
+  }
+  const projects = catalogue.filter(p => !rentals || p.miete);
+  root.innerHTML = projects.map(card).join('');
+})();
+
+(() => {
   const panel = document.getElementById('plan-view');
   if (!panel || !panel.showModal) return;
-  const items = [...document.querySelectorAll('#reihenhaeuser [data-drawing]')];
+  let items = [];
   const get = selector => panel.querySelector(selector);
   const canvas = get('.plan-canvas'), space = get('.plan-space'), image = get('img');
   const fit = get('#plan-fit'), minus = get('#plan-less'), plus = get('#plan-more');
@@ -42,14 +101,19 @@
     if (!panel.open) panel.showModal();
     sizeImage(0);
   }
-  items.forEach((item, i) => {
+  document.querySelectorAll('[data-projekte] .townhouse').forEach(project => {
+   const group = [...project.querySelectorAll('[data-drawing]')];
+   group.forEach((item, i) => {
     item.setAttribute('aria-haspopup','dialog');
     item.setAttribute('aria-controls',panel.id);
     item.addEventListener('click', event => {
       if (event.ctrlKey || event.shiftKey || event.metaKey || event.altKey || event.button) return;
       event.preventDefault();
+      items = group;
+      get('#plan-back').hidden = get('#plan-next').hidden = items.length < 2;
       display(i);
     });
+   });
   });
   get('#plan-close').onclick = () => panel.close();
   get('#plan-back').onclick = () => display(index - 1);
@@ -108,9 +172,9 @@
 // Keep the existing chat launcher clear of the drawings while scrolling.
 (() => {
   const dock = document.getElementById('assistent-launch');
-  const project = document.getElementById('reihenhaeuser');
+  const project = document.querySelector('[data-projekte]');
   if (!dock || !project) return;
-  const protectedAreas = [...project.querySelectorAll('.townhouse-image, .townhouse-copy p, h2, .plan-strip, .btn')];
+  const protectedAreas = [...project.querySelectorAll('.townhouse-image, .townhouse-copy, .project-plans')];
   let pending = false;
   function refresh() {
     pending = false;
