@@ -18,7 +18,7 @@ window.TavInvestEngine = (() => {
  function norm(t){return digits(t).toLowerCase().replace(/ß/g,'ss').replace(/(^|[^aeiou])([aou])e/g,'$1$2').normalize('NFD')
   .replace(/\p{M}/gu,'').replace(/ى/g,'ي').replace(/ـ/g,'').replace(/[^\p{L}\d€]+/gu,' ').trim()}
  function language(text,last=0){
-  if(/[\u0621-\u064a]/.test(text))return 2;
+  if(/[\u0621-\u064a]/.test(text))return 0;
   if(/\b(english|hello|hi there|thanks|thank|what|what's|how|where|your|you|i|my|buy|sell|rent|rental|apartment|bedroom|can|please|are|need|looking|dog|pets?|contact|documents|land|viewing|rooms?|house|available|the|price|yes|no|new builds|help|address|email address)\b/i.test(text))return 1;
   if(/\b(ich|wir|ihr|Sie|sind|haben|wie|was|wo|bitte|danke|suche|wohnung|kaufen|verkaufen|mieten|haus|zimmer|hallo|guten|deutsch|hunde?|katze|kalt|warm|preis|ja|nein|kontakt)\b/i.test(text)||/[ßäöü]/i.test(text))return 0;
   return last;
@@ -86,7 +86,7 @@ window.TavInvestEngine = (() => {
   verkauf:['TavInvest prüft Häuser und Wohnungen für den direkten Ankauf.','TavInvest considers houses and flats for direct purchase.','تدرس TavInvest شراء المنازل والشقق مباشرة.'],
   grund:['TavInvest prüft auch Baulücken und Grundstücke mit Bestand in Nordniedersachsen.','TavInvest considers undeveloped and built plots in northern Lower Saxony.','تدرس الشركة الأراضي الخالية والمبنية في شمال سكسونيا السفلى.'],
   neubau:['Ich kann eine Anfrage zum Planungsstand und zu möglichen Wohnungen vorbereiten.','I can prepare a request about project progress and possible homes.','أستطيع تجهيز استفسار عن مرحلة المشروع والمساكن المحتملة.'],
-  verwaltung:['Geht es um eine Reparatur, eine Abrechnung oder die Übergabe? Die genaue Adresse bitte erst im Formular eintragen.','Is this about repairs, billing or a handover? Please enter the exact address only in the form.','هل سؤالك عن صيانة أم فاتورة أم تسليم؟ أدخل العنوان الدقيق في النموذج فقط.'],
+  verwaltung:['Geht es um eine Reparatur, eine Abrechnung oder die Übergabe? Die genaue Adresse bitte erst im Formular eintragen.','Is this about repairs, billing or a handover? Enter the exact address only in the enquiry review.','هل سؤالك عن صيانة أم فاتورة أم تسليم؟ أدخل العنوان الدقيق في النموذج فقط.'],
   termin:['Das Team bestätigt den Termin persönlich.','The team will confirm the appointment with you.','الفريق هو من يؤكّد الموعد معك.']
  };
  const names={
@@ -246,12 +246,12 @@ window.TavInvestEngine = (() => {
  function respond(s,raw,choice){
   const n=norm(raw); if(!choice)s.lang=language(raw,s.lang);
   if(!choice&&/^(english|english please|auf englisch|englisch)$/.test(n))s.lang=1;
-  if(!choice&&/^(arabic|arabisch|auf arabisch|بالعربي|العربية)$/.test(n))s.lang=2;
+  if(!choice&&/^(arabic|arabisch|auf arabisch|بالعربي|العربية)$/.test(n))s.lang=0;
   const l=s.lang,T=(...a)=>a[l];
   const result=(text,action='',choices=[],local=false)=>({text,action,choices,local});
   const contact=T('Das Team erreichen Sie unter +49 152 05473707 oder info@tavinvestproperty.de.\nDinkelweg 21, 29614 Soltau.','Reach the team on +49 152 05473707 or info@tavinvestproperty.de.\nDinkelweg 21, 29614 Soltau.','يمكنك التواصل مع الفريق على ‎+49 152 05473707 أو info@tavinvestproperty.de.\nالعنوان Dinkelweg 21, 29614 Soltau.');
   if(/@|\+?\d[\d ()/-]{7,}\d|[A-Z]{2}\s?\d{2}[\d ]{10,}/i.test(raw)&&!/\d{1,2}\.\d{1,2}\.\d{4}/.test(raw)){
-   return result(T('Bitte tragen Sie persönliche Daten nur im Kontaktformular ein. Hier reichen die Eckdaten zu Ihrem Vorhaben.','Please enter personal details only in the contact form. I only need details about your project.','أدخل البيانات الشخصية في نموذج التواصل فقط. يكفي هنا وصف طلبك العقاري.'),'form',[],true);
+   return result(T('Bitte tragen Sie persönliche Daten in der Anfrageprüfung im Chat ein. Hier reichen die Eckdaten zu Ihrem Vorhaben.','Enter personal details only in the enquiry review inside the chat. I only need details about your project.','أدخل البيانات الشخصية في نموذج التواصل فقط. يكفي هنا وصف طلبك العقاري.'),'form',[],true);
   }
   if(/kundig|kundigung|terminate.*lease|end my lease|فسخ العقد|انهاء العقد/.test(n))
    return result(T('Eine Kündigung kann ich hier nicht entgegennehmen. Bitte klären Sie das Vorgehen für Ihren Vertrag direkt mit der Verwaltung.','I cannot accept a termination notice in chat. Please check the process for your contract with management.','لا يمكنني استلام إشعار إنهاء عقد في المحادثة. راجع الإدارة بخصوص إجراءات عقدك.'),'contact',['verwaltung'],true);
@@ -274,7 +274,7 @@ window.TavInvestEngine = (() => {
   }
   if(/(welche angebote|immobilienangebote|was (gibt es|habt ihr) (im angebot|fur angebote)|listings|عروض متوفرة)/.test(n))return result(T('Verfügbare Objekte und Preise nennt Ihnen das Team auf Anfrage. Was suchen Sie?','The team checks live availability and prices on request. What are you looking for?','يؤكّد الفريق التوافر والأسعار عند الطلب. ما نوع العقار الذي تبحث عنه؟'),'',['miete','kauf','neubau']);
   if(/(kostenlos|gebuhr|preis).*(beratung|termin)|beratung.*kosten/.test(n))return result(T('Ob für Ihr Gespräch Kosten anfallen, ist auf der Website nicht angegeben. Bitte fragen Sie vor dem Termin beim Team nach.','There is no published consultation fee. Check with the team before booking.','لم تُذكر رسوم الاستشارة على الموقع. استفسر من الفريق قبل تحديد الموعد.'),'contact',['termin'],true);
-  if(/(sprache|can you speak|auf arabisch|auf englisch|sprecht ihr|بتحكي|بتحكو|لغات|languages)/.test(n))return result(T('Ich schreibe auf Deutsch, Englisch und Arabisch. Sie können oben die Sprache wechseln oder direkt in Ihrer Sprache schreiben.','I can reply in German, English or Arabic. Use the language selector or simply type your question.','أتحدث العربية والألمانية والإنجليزية. يمكنك اختيار اللغة من أعلى المحادثة أو الكتابة مباشرة.'),'start',[],true);
+  if(/(sprache|can you speak|auf arabisch|auf englisch|sprecht ihr|بتحكي|بتحكو|لغات|languages)/.test(n))return result(T('Ich schreibe auf Deutsch und Englisch. Sie können oben die Sprache wechseln oder direkt in Ihrer Sprache schreiben.','I can reply in German or English. Use the language selector or simply type your question.','أتحدث العربية والألمانية والإنجليزية. يمكنك اختيار اللغة من أعلى المحادثة أو الكتابة مباشرة.'),'start',[],true);
   if(/welche leistung|was ist tavinvest|was (macht|bietet|machst)|was konnt ihr|wie funktioniert tavinvest|what is tavinvest|what do you do|خدماتكم|wer (ist|seid|sind)|unternehmen|firma|erfahrung|geschaftsfuhrer|uber euch|regions?|tatig|einzugsgebiet|service[s]?\b|about tavinvest|company|من انتم|الشرك|خدمات/.test(n)){
    return result(T('TavInvest Property GmbH sitzt in Soltau und betreut Wohnimmobilien in Nordniedersachsen. Zum Angebot gehören Kauf, Verkauf, Vermietung, Verwaltung, Grundstücksankauf und Neubau.','TavInvest Property GmbH is based in Soltau and works in northern Lower Saxony. Services include sales, rentals, management, land acquisition and new builds.','مقرّ TavInvest Property GmbH في سولتاو شمال سكسونيا السفلى. تشمل الخدمات البيع والشراء والتأجير والإدارة وشراء الأراضي والبناء الجديد.'),'about',['kontakt']);
   }
@@ -334,7 +334,7 @@ window.TavInvestEngine = (() => {
    return result(T('Dazu liegen mir keine bestätigten Konditionen vor. Lassen Sie sich die genauen Beträge und Bedingungen für das konkrete Objekt vom Team erläutern.','I don’t have confirmed terms. Please ask the team for the conditions and amounts for the specific home.','لا تتوفر لديّ شروط مؤكدة. اسأل الفريق عن المبالغ والتفاصيل الخاصة بالعقار.'),'contact',['termin'],true);
   }
   if(/(kostet|kosten|preis|wie teuer|wie hoch|wie viel|wieviel|teuer|how much|price|cost|السعر|اسعار|بكم|كم سعر|كم الايجار)/.test(n)&&(ask||!captured)&&!/(?:€|eur|budget|يورو)/.test(n))return result(T('Auf der Website stehen keine verbindlichen Preise. Lage, Größe und Ausstattung spielen eine Rolle. Das Team kann Ihnen den Preis für ein bestimmtes Objekt nennen.','There are no confirmed prices on this site. Location, size and amenities matter. Ask the team about a specific property.','لا يعرض الموقع أسعارًا مؤكدة. يعتمد السعر على الموقع والمساحة والتجهيزات، والفريق يؤكد سعر العقار المحدد.'),t?'form':'',['miete','kauf','kontakt'],true);
-  if((transfer||(!s.pending&&/^(ja|ok|gerne|yes|نعم|تمام)$/.test(n)))&&t)return result((describe(s)||topics[t][l])+'\n\n'+T('Öffnen Sie über „+“ die Option „Anfrage vorbereiten“. Es wurde noch nichts gesendet.','Tap “+” and “Prepare enquiry”. Nothing has been sent yet.','اختر «تجهيز الطلب» من زر (+). لم يُرسل شيء بعد.'),'form',[],true);
+  if((transfer||(!s.pending&&/^(ja|ok|gerne|yes|نعم|تمام)$/.test(n)))&&t)return result((describe(s)||topics[t][l])+'\n\n'+T('Mit „Anfrage prüfen & senden“ können Sie die Anfrage hier im Chat prüfen und absenden. Es wurde noch nichts gesendet.','Tap “Review & send enquiry” to review and submit here. Nothing has been sent yet.','اختر «تجهيز الطلب» من زر (+). لم يُرسل شيء بعد.'),'form',[],true);
   if(ask&&['miete','kauf','neubau'].includes(t)&&/wie gross|gibt es|habt ihr|haben sie|bietet ihr|bieten sie|verkauft ihr|wie viele zimmer|zur verfugung|how big|how large|do you have|مساحة الشقق|عندكم/.test(n)){
    s.pending=nextField(s);
    return result(T('Konkrete Angebote, Größen und Verfügbarkeit bestätigt das Team auf Anfrage.','The team confirms listings, sizes and availability on request.','يؤكّد الفريق العروض والمساحات والتوافر بناءً على الطلب.')+(describe(s)?'\n'+describe(s):'')+(s.pending?'\n\n'+prompts[s.pending][l]:''),'form',['kontakt']);
@@ -347,7 +347,7 @@ window.TavInvestEngine = (() => {
    s.pending=nextField(s);
    const summary=describe(s);
    const opening=s.pending&&(skip||was===t||Object.keys(s.slots).length===1&&s.slots.type)?'':summary?T('Ihre Angaben: ','Your details: ','تفاصيل طلبك: ')+summary:lead[t][l];
-   const question=s.pending?prompts[s.pending][l]:t==='verwaltung'?'':T('Über „+“ und „Anfrage vorbereiten“ können Sie Ihre Angaben vor dem Versand prüfen.','Tap “+” and “Prepare enquiry” to review your details before sending.','اضغط على (+) ثم «تجهيز الطلب» لمراجعة التفاصيل قبل الإرسال.');
+   const question=s.pending?prompts[s.pending][l]:t==='verwaltung'?'':T('Mit „Anfrage prüfen & senden“ können Sie Ihre Angaben hier im Chat prüfen und absenden.','Tap “Review & send enquiry” to review and submit here.','اضغط على (+) ثم «تجهيز الطلب» لمراجعة التفاصيل قبل الإرسال.');
    return result([opening,question].filter(Boolean).join('\n\n'),'form',t==='verwaltung'?['damage','billing','handover']:s.pending?['skip']:['kontakt']);
   }
   return result(T('Dazu finde ich keine sichere Antwort. Geht es um die Suche nach einer Immobilie, um den Verkauf oder um ein bestehendes Mietverhältnis?','I couldn’t match that to a confirmed answer. Are you looking for a home, selling or already a tenant?','لم أجد جوابًا مؤكّدًا. هل تبحث عن عقار، تريد البيع أم أنت مستأجر حاليًا؟'),t?'form':'start',t?['kontakt']:[]);

@@ -4,9 +4,8 @@
  const panel=document.querySelector('#assistent'), dock=document.querySelector('#assistent-launch');
  if(!engine||!panel||!dock)return;
  const page={mietangebote:'miete',immobilienangebote:'kauf',grundstuecke:'grund',neubauprojekte:'neubau'}[document.body.classList[0]]||'';
- const hero=document.querySelector('.hero'),controls=document.querySelector('.hero-tools');
  let state=engine.fresh(page), hasMessages=false, compact=false, capable=false, ai=false, tail=[],pending=null;
- let endpoint='',loadingConfig=false;
+ let endpoint='',mailEndpoint='',loadingConfig=false,historyLimit=4,consentAsked=false,leadMessages=[],aiSummary='',ready=false,reviewBusy=false,mailSent=false,serviceProbe=null;
  async function findService(){
   if(capable||loadingConfig||location.protocol!=='https:')return;
   loadingConfig=true;
@@ -14,17 +13,28 @@
    const r=await fetch('groq.json',{mode:'same-origin',cache:'no-store',credentials:'omit',redirect:'error'});
    if(!r.ok)return;
    const config=await r.json();
-   if(config.site!==new URL('./',location.href).href||typeof config.worker!=='string')return;
+   if(![config.site,'https://tavinvestproperty.de/','https://www.tavinvestproperty.de/'].includes(new URL('./',location.href).href)||typeof config.worker!=='string')return;
    const u=new URL(config.worker);
    if(u.protocol!=='https:'||u.port||u.username||u.password||u.search||u.hash||u.pathname!=='/'||
      !/^[a-z0-9][a-z0-9-]{0,62}\.[a-z0-9][a-z0-9-]{0,62}\.workers\.dev$/.test(u.hostname))return;
    endpoint=u.origin+'/chat';
-   capable=true;paint();
+   capable=true;mailEndpoint=u.origin+'/enquiry';paint();
+   if(panel.open&&!consentAsked&&!ai&&!pending&&!hasMessages){consentAsked=true;prompt('ai');}
   }catch{/* Offline mode works without any remote service. */}
   finally{loadingConfig=false}
  }
+ function negotiateService(){
+  if(serviceProbe||!endpoint)return serviceProbe;
+  serviceProbe=(async()=>{
+   try{
+    const info=await fetch(new URL('/capabilities',endpoint),{mode:'cors',credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(4000)});
+    if(info.ok){const data=await info.json();if(data?.extendedChat===true)historyLimit=14;}
+   }catch{/* Older Workers accept the legacy four-message context. */}
+  })();
+  return serviceProbe;
+ }
  const $=sel=>panel.querySelector(sel);
- const t=(...a)=>a[state.lang];
+ const t=(...a)=>a[state.lang===1?1:0];
  const icons={
   plus:'M5 12h14M12 5v14',
   x:'M6 6l12 12M6 18 18 6',
@@ -44,6 +54,7 @@
   lock:'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3m-4 5v2'
  };
  const svg=id=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="'+icons[id]+'"/></svg>';
+ const dots='<span class="mi-dots" aria-hidden="true"><i></i><i></i><i></i></span>';
  const mark='<img class="mi-mark" src="assets/assistent.svg" alt="" width="64" height="64" draggable="false">';
  const elem=(tag,css,text)=>{
   const e=document.createElement(tag);e.className=css;if(text)e.textContent=text;return e;
@@ -59,13 +70,13 @@
  dock.innerHTML=`
  <button type="button" class="launcher open-help" aria-label="TavInvest KI-Assistent öffnen" aria-haspopup="dialog" aria-controls="assistent">
   ${mark}
-  <span class="mi-invite"><strong>TavInvest KI-Assistent</strong><span>Frage stellen ${svg('arrow')}</span></span>
+  <span class="mi-invite" aria-hidden="true"><span class="mi-invite-text"></span>${dots}</span>
  </button>
  <button class="mi-shrink" type="button" aria-label="Hinweis ausblenden" title="Hinweis ausblenden">${svg('x')}</button>`;
  panel.innerHTML=`<div class="mi-head">
   <div class="mi-id">${mark}<h2 id="mi-title"></h2></div>
   <div class="mi-top">
-   <div class="mi-lang">${svg('globe')}<select aria-label="Sprache · Language · اللغة"><option value="0">DE</option><option value="1">EN</option><option value="2">AR</option></select>${svg('down')}</div>
+   <div class="mi-lang">${svg('globe')}<select aria-label="Sprache · Language"><option value="0">DE</option><option value="1">EN</option></select>${svg('down')}</div>
    <button data-cmd="clear">${svg('bin')}</button>
    <button data-cmd="close">${svg('x')}</button>
   </div>
@@ -84,14 +95,30 @@
   <form class="mi-compose"><button type="button" class="mi-plus" data-cmd="options" aria-controls="tv-choices" aria-expanded="false">${svg('plus')}</button><textarea dir="auto" rows="1" autocomplete="off" maxlength="700" enterkeyhint="send"></textarea>
    <button type="submit">${svg('send')}</button></form>
   <div class="mi-fine"><button data-cmd="mode" hidden></button><span></span><a href="datenschutz.html#assistent-datenschutz" target="_blank" rel="noopener noreferrer"></a></div>
- </div>`;
+ </div>
+ <section class="mi-enquiry" hidden aria-labelledby="mi-enquiry-title">
+  <header class="mi-enquiry-head"><button type="button" class="mi-review-back"></button><h2 id="mi-enquiry-title"></h2></header>
+  <form class="mi-review-form">
+   <p class="mi-review-intro"></p>
+   <label><span data-review="message"></span><textarea name="message" rows="6" required maxlength="5000"></textarea></label>
+   <label><span data-review="name"></span><input name="name" autocomplete="name" maxlength="120" required></label>
+   <label><span data-review="email"></span><input name="email" type="email" autocomplete="email" maxlength="190" required></label>
+   <label><span data-review="phone"></span><input name="phone" type="tel" autocomplete="tel" maxlength="60"></label>
+   <label class="mi-review-trap" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>
+   <label class="mi-review-consent"><input type="checkbox" name="consent" required><span></span></label>
+   <a class="mi-review-privacy" href="datenschutz.html#assistent-datenschutz" target="_blank" rel="noopener noreferrer"></a>
+   <p class="mi-review-status" role="status" aria-live="polite"></p>
+   <button type="submit" class="mi-review-send"></button>
+  </form>
+ </section>`;
  const log=$('.mi-log'),flow=$('.mi-flow'),options=$('.mi-options'),input=$('textarea'),lang=$('select'),greet=$('.mi-greeting'),confirm=$('.mi-confirm'),form=$('form'),submit=$('[type=submit]');
+ const reviewPanel=$('.mi-enquiry'),review=$('.mi-review-form'),reviewStatus=$('.mi-review-status');
  const textFor=key=>({
   skip:t('Überspringen','Skip','تخطّي'),damage:t('Schaden melden','Report damage','الإبلاغ عن ضرر'),
   billing:t('Abrechnung','Billing','الفاتورة'),handover:t('Wohnungsübergabe','Handover','تسليم الشقة')
  }[key]||engine.topics[key]?.[state.lang]);
  function paint(){
-  const l=state.lang;panel.lang=['de','en','ar'][l];panel.dir=l===2?'rtl':'ltr';lang.value=l;
+  const l=state.lang===1?1:0;state.lang=l;panel.lang=['de','en'][l];panel.dir='ltr';lang.value=l;
   const title=t('TavInvest KI-Assistent','TavInvest AI Assistant','مساعد TavInvest الذكي');
   panel.setAttribute('aria-label',title);
   const company=elem('bdi','mi-name','TavInvest');
@@ -129,13 +156,13 @@
   const human=btn('mi-team',t('Persönlich mit dem Team sprechen','Speak to the team','تواصل مع الفريق مباشرة'),'kontakt');
   human.insertAdjacentHTML('afterbegin',svg('kontakt'));human.insertAdjacentHTML('beforeend',svg('arrow'));
   const label=elem('h3','mi-list-title',t('Thema auswählen','Choose a topic','اختر موضوعًا'));
-  options.replaceChildren(label,grid,human);
+  options.replaceChildren(label,grid,human,actionButton('handoff'));
  }
  // Only user-requested actions live in the menu. Replies do not append a toolbar.
  const plus=$('[data-cmd=options]'),suggestions=$('.mi-suggest');
  let menuView='', lastResult=null;
  const actionLabel=k=>({
-  handoff:t('Anfrage vorbereiten','Prepare enquiry','تجهيز الطلب'),
+  handoff:t('Anfrage prüfen & senden','Review & send enquiry','تجهيز الطلب'),
   topics:t('Alle Themen','All topics','كل المواضيع'),
   skip:textFor('skip'),kontakt:textFor('kontakt')
  }[k]||textFor(k));
@@ -151,6 +178,7 @@
   }
   if(action==='gallery')options.append(link(t('Zur Galerie','Open gallery','فتح المعرض'),'index.html#galerie',true));
   if(action==='privacy')options.append(link(t('Datenschutz','Privacy','الخصوصية'),'datenschutz.html#assistent-datenschutz',true));
+  if((leadMessages.length&&!mailSent&&!pending)||(!pending&&ready))options.append(actionButton('handoff'));
   if(action==='about')options.append(link(t('Alle Leistungen','All services','كل الخدمات'),'leistungen.html',true));
  }
  function menu(view=''){
@@ -166,7 +194,7 @@
    start();
   }else{
    const keys=new Set();
-   if(state.topic||lastResult?.action==='form')keys.add('handoff');
+   if(leadMessages.length||state.topic||lastResult?.action==='form')keys.add('handoff');
    if(state.pending&&lastResult?.choices?.includes('skip'))keys.add('skip');
    for(const k of lastResult?.choices||[])if(k!=='skip'&&k!=='kontakt')keys.add(k);
    keys.add('topics');keys.add('kontakt');
@@ -197,21 +225,21 @@
   if(pending||!input.value.trim())return;
   const raw=input.value.trim(),n=norm(raw);
   if(menuCommand.test(n)){
-   const detected=/[\u0621-\u064a]/.test(raw)?2:/options?|choices|topics/i.test(raw)?1:0;
+   const detected=/options?|choices|topics/i.test(raw)?1:0;
    if(state.lang!==detected){state.lang=detected;paint()}
    menu(/themen|topics|مواضيع/.test(n)?'topics':'context');
    return;
   }
   if(!n||raw.length>100||/@|https?:|[<>]/.test(raw))return;
   const last=n.split(' ').pop().replace(/^ال(?=.{2})/,''),list=[];
-  const l=/[\u0621-\u064a]/.test(raw)?2:engine.language(raw,state.lang);
+  const l=engine.language(raw,state.lang)===1?1:0;
   const local=(...a)=>a[l];
   function add(text,complete=text,action='fill'){
    if(!text||list.length>=3||list.some(v=>v.text===text))return;
    list.push({text,complete,action});
   }
   if(state.pending&&lastResult?.choices?.includes('skip')&&/^(uber|ubers|ubersp|uberspringen|sk|ski|skip|تخ|تخط|تخطي|تجاوز)$/.test(n))add(local('Überspringen','Skip','تخطّي'),'','skip');
-  if((state.topic||lastResult?.action==='form')&&/^(anfr|anfrage|anfrage vor.*|form.*|prepare.*|enqui.*|تجه.*|جهز.*|النموذ.*|طلب)$/.test(n))add(local('Anfrage vorbereiten','Prepare enquiry','تجهيز الطلب'),'','handoff');
+  if((state.topic||lastResult?.action==='form')&&/^(anfr|anfrage|anfrage vor.*|form.*|prepare.*|enqui.*|تجه.*|جهز.*|النموذ.*|طلب)$/.test(n))add(local('Anfrage prüfen & senden','Review & send enquiry','تجهيز الطلب'),'','handoff');
   if(/^(ausw|opt|option|the|اخت|اختي|اختيا|خيا|خيار|المواضيع)$/.test(n))add(local('Alle Themen','All topics','كل المواضيع'),'','topics');
   if(last.length>=2){
    const places=['Soltau','Schneverdingen','Walsrode','Bispingen','Bad Fallingbostel','Hamburg','Hannover','Lüneburg','Munster','Celle','Bremen','Berlin'];
@@ -225,7 +253,7 @@
    }
    if(!list.length&&n.split(' ').length<=4&&!/\d/.test(n)&&!['place','rooms','area','budget','when','price','year','time','use'].includes(state.pending)){
     for(const [key,...words] of quickWords){
-     const idx=words.findIndex(col=>norm(col).split(' ').some(w=>w.startsWith(last)));
+     const idx=words.slice(0,2).findIndex(col=>norm(col).split(' ').some(w=>w.startsWith(last)));
      if(idx<0)continue;
      const text=engine.topics[key]?.[idx]||textFor(key);
      if(!text||norm(text)===n)continue;
@@ -245,7 +273,7 @@
    if(state.pending==='area')add(n+' m²');
   }
   if(!list.length)return;
-  suggestions.lang=['de','en','ar'][l];suggestions.dir=l===2?'rtl':'ltr';
+  suggestions.lang=['de','en'][l];suggestions.dir='ltr';
   for(const item of list){
    const el=btn('mi-completion',item.text,item.action);
    if(item.action==='fill')el.dataset.completion=item.complete;
@@ -261,7 +289,7 @@
  function showRequestedMenu(text){
   if(!menuCommand.test(norm(text)))return false;
   const before=state.lang;
-  state.lang=/[\u0621-\u064a]/.test(text)?2:/options?|choices|topics/i.test(text)?1:0;
+  state.lang=/options?|choices|topics/i.test(text)?1:0;
   if(before!==state.lang)paint();
   input.value='';fit();clearSuggestions();
   menu(/themen|topics|مواضيع/.test(norm(text))?'topics':'context');
@@ -289,111 +317,170 @@
   for(const area of panel.children)if(area!==confirm)area.inert=!!kind;
   if(!kind)return;
   const clear=kind==='clear';
-  $('.mi-confirm p').textContent=clear?t('Diesen Chat löschen und neu beginnen?','Clear this chat and start over?','حذف هذه المحادثة والبدء من جديد؟'):t('Wenn Sie zustimmen, werden neue Fragen und bis zu vier vorherige Nachrichten aus diesem KI-Modus über Cloudflare an Groq gesendet. Die Verarbeitung kann außerhalb der EU stattfinden. Bitte keine persönlichen Daten eingeben. KI kann sich irren. Sie können jederzeit zum lokalen Chat wechseln.','If you agree, new questions and up to four previous messages from AI mode will be sent via Cloudflare to Groq. Processing may occur outside the EU. Avoid personal details. AI can make mistakes. Switch back to local chat at any time.','بموافقتك نرسل أسئلتك الجديدة وآخر أربع رسائل كحد أقصى من وضع الذكاء عبر Cloudflare إلى Groq. قد تُعالَج البيانات خارج الاتحاد الأوروبي. تجنّب كتابة بيانات شخصية. قد يخطئ المساعد ويمكنك الرجوع إلى المحادثة المحلية في أي وقت.');
+  $('.mi-confirm p').textContent=clear?t('Diesen Chat löschen und neu beginnen?','Clear this chat and start over?','حذف هذه المحادثة والبدء من جديد؟'):t('Wenn Sie zustimmen, werden neue Fragen und bis zu 14 vorherige Nachrichten aus diesem KI-Modus über Cloudflare an Groq gesendet. Die Verarbeitung kann außerhalb der EU stattfinden. Bitte keine persönlichen Daten eingeben. KI kann sich irren. Sie können jederzeit zum lokalen Chat wechseln. Kontaktdaten erfassen wir erst beim Absenden der Anfrage.','If you agree, new questions and up to 14 previous messages from AI mode will be sent via Cloudflare to Groq. Processing may occur outside the EU. Avoid personal details. AI can make mistakes. Switch back to local chat at any time. Contact details are collected separately before sending an enquiry.','بموافقتك نرسل أسئلتك الجديدة وآخر أربع رسائل كحد أقصى من وضع الذكاء عبر Cloudflare إلى Groq. قد تُعالَج البيانات خارج الاتحاد الأوروبي. تجنّب كتابة بيانات شخصية. قد يخطئ المساعد ويمكنك الرجوع إلى المحادثة المحلية في أي وقت.');
     $('[data-cmd=yes]').textContent=clear?t('Löschen','Clear','حذف'):t('Zustimmen & KI starten','Agree & enable AI','أوافق وأفعّل الذكاء');
   $('[data-cmd=no]').textContent=clear?t('Abbrechen','Cancel','إلغاء'):t('Lokal bleiben','Stay local','البقاء محليًا');
   $('[data-cmd=no]').focus({preventScroll:true});
  }
  function reset(){
-  const l=state.lang;
+  const l=state.lang,useAI=ai;
   pending?.abort();pending=null;state=engine.fresh(page);state.lang=l;
-  lastResult=null;menuView='';clearSuggestions();panel.classList.remove('mi-talking');input.value='';log.replaceChildren();tail=[];greet.hidden=false;hasMessages=false;ai=false;fit();paint();flow.scrollTop=0;
+  lastResult=null;menuView='';clearSuggestions();panel.classList.remove('mi-talking');input.value='';log.replaceChildren();tail=[];greet.hidden=false;hasMessages=false;ai=useAI;leadMessages=[];aiSummary='';ready=false;mailSent=false;review.reset();fit();paint();flow.scrollTop=0;
  }
  function syncViewport(){
   const v=window.visualViewport;
   if(v&&panel.open){panel.classList.toggle('mi-short',v.height<520);panel.style.setProperty('--mi-h',v.height+'px');panel.style.setProperty('--mi-top',v.offsetTop+'px')}
  }
- function position(){
-  const y=controls?.getBoundingClientRect().top??0;
-  const small=innerWidth<=700;
-  const top=hero?Math.min(y-(small?10:24),innerHeight-20):0;
-  const room=small?top-(document.querySelector('.hero-slides')?.getBoundingClientRect().bottom||0):top-155;
-  const onHero=hero&&scrollY<96&&room>(small?90:154)&&innerWidth>=320;
-  const intro=onHero&&!compact;
-  dock.classList.toggle('mi-intro',!!intro);
-  const avoid=!intro&&controls&&y<innerHeight&&y+controls.offsetHeight>innerHeight-90;
-  dock.style.setProperty('--mi-up',onHero?Math.round(innerHeight-top)+'px':avoid?Math.ceil(innerHeight-y+8)+'px':'');
-  const wizard=document.querySelector('#anfrage');
-  if(wizard){
-   const r=wizard.getBoundingClientRect();
-   dock.classList.toggle('mi-in-form',scrollY>70&&r.top<innerHeight&&r.bottom>innerHeight-100);
+ const invite=dock.querySelector('.mi-invite');
+ const inviteText=dock.querySelector('.mi-invite-text');
+ let inviteTimer;
+ function showInvitation(){
+  if(compact)return;
+  dock.classList.add('mi-intro');
+  const message='Wie kann ich Ihnen helfen?';
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches){
+   inviteText.textContent=message;
+   invite.classList.add('mi-written');
+   return;
   }
+  let i=0;
+  function type(){
+   if(compact)return;
+   inviteText.textContent=message.slice(0,++i);
+   if(i<message.length)inviteTimer=setTimeout(type,43);
+   else invite.classList.add('mi-written');
+  }
+  inviteTimer=setTimeout(type,1250);
  }
  function shrink(){
-  compact=true;position();
-  try{sessionStorage.setItem('tv-assistent-small','1')}catch{}
+  compact=true;clearTimeout(inviteTimer);dock.classList.remove('mi-intro');
+  try{sessionStorage.setItem('tv-assistent-small-v17','1')}catch{}
  }
  function open(){
   shrink();panel.showModal();syncViewport();fit();
   if(matchMedia('(pointer:fine)').matches)input.focus({preventScroll:true});
   else $('[data-cmd=close]').focus({preventScroll:true});
   if(!hasMessages)flow.scrollTop=0;else reveal();
-  findService();
+  if(capable&&!consentAsked&&!ai&&!hasMessages){consentAsked=true;prompt('ai')}else findService();
  }
- function handoff(){
-  const d=engine.draft(state);
-  if(document.querySelector('#anfrage')){
-   const ev=new CustomEvent('assistent:draft',{detail:d,cancelable:true});
-   if(!window.dispatchEvent(ev)){panel.close();return}
-   line(t('Das Formular enthält bereits Angaben. Bitte prüfen Sie es, bevor Sie eine neue Anfrage beginnen.','Please review your existing form before starting a new enquiry.','لديك بيانات سابقة في النموذج. راجعها أولًا.'),'reply');reveal();return;
-  }
-  const target='kontakt.html?thema='+d.thema;
+ function reviewLabels(){
+  $('.mi-review-back').textContent=t('← Zurück zum Chat','← Back to chat');
+  $('#mi-enquiry-title').textContent=t('Anfrage prüfen','Review your enquiry');
+  $('.mi-review-intro').textContent=t('Prüfen und ergänzen Sie Ihre Angaben. Ihre Anfrage wird direkt per E-Mail an TavInvest gesendet, ohne die Seite zu verlassen.','Check and complete your details. Your enquiry will be emailed directly to TavInvest without leaving this page.');
+  for(const [key,value] of Object.entries({message:t('Ihre Anfrage','Your enquiry'),name:t('Vollständiger Name','Full name'),email:t('E-Mail-Adresse','Email address'),phone:t('Telefon (optional)','Phone (optional)')})) $('[data-review='+key+']').textContent=value;
+  $('.mi-review-consent span').textContent=t('Ich habe die Datenschutzhinweise gelesen und möchte, dass TavInvest meine Anfrage und Kontaktdaten zur Bearbeitung erhält.','I have read the privacy notice and agree to send my enquiry and contact details to TavInvest for processing.');
+  $('.mi-review-privacy').textContent=t('Datenschutzhinweise','Privacy notice');
+  $('.mi-review-send').textContent=t('Anfrage jetzt senden','Send enquiry');
+ }
+ function closeReview(){
+  if(reviewBusy)return;
+  reviewPanel.hidden=true;panel.classList.remove('mi-reviewing');
+  for(const area of panel.children)area.inert=false;
+  fit();input.focus({preventScroll:true});
+ }
+ function handoff(extra=''){
+  if(pending||reviewBusy)return;
+  prompt();clearSuggestions();menu();reviewLabels();
+  const summary=aiSummary||[engine.topics[state.topic]?.[0],engine.describe(state,0)].filter(Boolean).join(': ');
+  const details=leadMessages.filter(Boolean).join('\n');
+  const message=[summary,details&&t('Ihre Angaben:','Your details:')+'\n'+details,extra].filter(Boolean).join('\n\n');
+  if(!review.elements.message.value.trim()||extra)review.elements.message.value=message.slice(0,5000);
+  const email=extra.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i)?.[0];
+  if(email)review.elements.email.value=email;
+  const name=extra.match(/(?:mein name ist|ich heiße|ich heisse|my name is)\s+([^,\n.]+?)(?=\s+(?:und|and|email|e-mail)|[,\n.]|$)/i)?.[1];
+  if(name)review.elements.name.value=name.trim().slice(0,120);
+  const phone=extra.match(/(?:telefon|tel\.?|handy|phone|mobile)\s*[:=]?\s*(\+?[\d ()/-]{7,}\d)/i)?.[1];
+  if(phone)review.elements.phone.value=phone.trim().slice(0,60);
+  review.elements.consent.checked=false;reviewStatus.textContent='';
+  panel.classList.add('mi-reviewing');reviewPanel.hidden=false;
+  for(const area of panel.children)if(area!==reviewPanel)area.inert=true;
+  review.elements.message.focus({preventScroll:true});
+ }
+ $('.mi-review-back').onclick=closeReview;
+ review.addEventListener('submit',async e=>{
+  e.preventDefault();
+  if(reviewBusy||!review.reportValidity())return;
+  const values=Object.fromEntries(new FormData(review));
+  if(!values.name.trim()||!values.message.trim()||!review.elements.consent.checked)return;
+  if(!mailEndpoint){reviewStatus.textContent=t('Der Direktversand ist noch nicht eingerichtet. Ihre Angaben bleiben hier erhalten.','Direct delivery is not configured. Your details remain here.');return}
+  reviewBusy=true;
+  const buttons=[review.querySelector('button[type=submit]'),$('.mi-review-back')];buttons.forEach(b=>b.disabled=true);
+  reviewStatus.textContent=t('Ihre Anfrage wird gesendet …','Sending your enquiry …');
   try{
-   sessionStorage.setItem('tv-assistent-draft',JSON.stringify({d,at:Date.now()}));
-   location.assign(target+'&assistent=1#anfrage');
-  }catch{
-   const summary=engine.describe(state);
-   if(summary)line(summary,'reply');
-   line(t('Bitte übernehmen Sie die Angaben beim Öffnen selbst.','Please copy your details into the form.','انسخ التفاصيل إلى النموذج يدويًا.'),'reply');
-   options.replaceChildren(link(t('Zum Formular','Open form','فتح النموذج'),target+'#anfrage',true));reveal();
-  }
+   const r=await fetch(mailEndpoint,{method:'POST',mode:'cors',credentials:'omit',redirect:'error',headers:{'Content-Type':'application/json',Accept:'application/json'},signal:AbortSignal.timeout(22000),body:JSON.stringify({name:values.name.trim(),email:values.email.trim(),phone:values.phone.trim(),message:values.message.trim(),website:values.website||'',consent:true,lang:panel.lang})});
+   const data=await r.json().catch(()=>null);
+   if(!r.ok||data?.sent!==true)throw new Error(r.status===429?'limit':r.status===503||r.status===404||r.status===405?'setup':'delivery');
+   review.reset();leadMessages=[];aiSummary='';ready=false;mailSent=true;tail=[];state=engine.fresh(page);state.lang=panel.lang==='en'?1:0;lastResult=null;
+   hasMessages=true;greet.hidden=true;panel.classList.add('mi-talking');
+   line(t('Vielen Dank! Ihre Anfrage wurde erfolgreich an TavInvest gesendet. Das Team meldet sich bei Ihnen.','Thank you! Your enquiry was successfully sent to TavInvest. The team will contact you.'),'reply');
+   reviewBusy=false;closeReview();paint();reveal();
+  }catch(err){
+   reviewStatus.textContent=err.message==='limit'?t('Bitte warten Sie kurz, bevor Sie erneut senden.','Please wait before attempting another submission.'):err.message==='setup'?t('Der E-Mail-Dienst ist noch nicht eingerichtet. Ihre Angaben wurden nicht gesendet.','The email service is not configured. Your information was not sent.'):t('Der Versand konnte nicht bestätigt werden. Ihre Angaben bleiben erhalten. Bitte prüfen Sie vor einem erneuten Versuch, ob die Anfrage angekommen ist.','Delivery could not be confirmed. Your details are preserved. Check whether the enquiry arrived before retrying.');
+  }finally{reviewBusy=false;buttons.forEach(b=>b.disabled=false);}
+ });
+ function sensitive(raw){
+  return /[\w.%+-]+@[\w.-]+\.[A-Za-z]{2,}|\b(?:mein name ist|ich hei[sß]e|my name is|meine anschrift|my address|geburtsdatum|iban|personalausweis)\b|\b[A-Z]{2}\s?\d{2}[\d ]{10,}|(?:telefon|handy|phone|mobile|tel\.?|\+49)\s*[:=]?\s*\+?[\d ()/-]{7,}\d|(?:^|[\s:])(?:\+|00)\d[\d ()/-]{7,}\d|(?:^|[\s:])01[567][\d ()/-]{7,}\d/i.test(raw);
  }
  async function talk(raw,choice){
   if(pending||!raw)return;
+  if(!choice&&capable&&!consentAsked&&!ai){consentAsked=true;prompt('ai');return;}
   if(/(?:gsk_|sk-(?:proj-)?)[\w-]{8,}/i.test(raw)){
    input.value='';fit();clearSuggestions();menu();
    greet.hidden=true;hasMessages=true;panel.classList.add('mi-talking');
    line(t('Zugangsdaten gehören nicht in diesen Chat. Diese Nachricht wurde nicht gesendet.','Keep credentials private. This message was not sent.','احتفظ بالمفتاح في مكان آمن. لم نرسل هذه الرسالة.'),'system');reveal();return;
   }
   if(!choice&&showRequestedMenu(raw))return;
-  if(!choice&&/^(anfrage vorbereiten|prepare enquiry|تجهيز الطلب|جهز الطلب)$/.test(norm(raw))&&state.topic){
-   input.value='';clearSuggestions();fit();menu('context');return;
+  if(!choice&&/\b(?:iban|personalausweis|passport number|bank account|geburtsdatum)\b/i.test(raw)){
+   input.value='';fit();clearSuggestions();line(t('Bitte senden Sie keine Bank- oder Ausweisdaten im Chat. Für eine Anfrage reichen Name, E-Mail und Ihr Anliegen.','Please do not share bank or identity information in chat. Your name, email and enquiry are enough.'),'system');greet.hidden=true;hasMessages=true;panel.classList.add('mi-talking');reveal();return;
   }
+  if(!choice&&sensitive(raw)){
+   input.value='';clearSuggestions();fit();handoff(raw);return;
+  }
+  if(!choice&&((ready&&/^(ja|ja bitte|ja gerne|gerne|ok|yes|yes please|sure)$/.test(norm(raw)))||/^(?:(?:bitte )?(?:anfrage|nachricht|das|alles|jetzt) (?:vorbereiten|prufen|senden|absenden|abschicken|weiterleiten)|(?:bitte )?(?:senden|absenden|abschicken)|prepare enquiry|send (?:my |the )?(?:enquiry|request|message)|submit (?:my |the )?(?:enquiry|request)|(?:bitte )?senden sie (?:die |meine )?(?:anfrage|nachricht)(?: bitte)?|(?:bitte )?schicken sie (?:die |meine )?(?:anfrage|nachricht)(?: bitte)?)$/.test(norm(raw)))){
+   input.value='';clearSuggestions();fit();handoff();return;
+  }
+  mailSent=false;leadMessages.push(raw);if(leadMessages.length>24)leadMessages.shift();
+  review.elements.message.value='';
   lastResult=null;menu();clearSuggestions();panel.classList.add('mi-talking');
   prompt();greet.hidden=true;hasMessages=true;options.replaceChildren();
   input.value='';fit();
   line(raw,'mine');
   const result=engine.respond(state,raw,choice);paint();
   const controller=new AbortController();pending=controller;fit();
-  const wait=line('…','typing');wait.setAttribute('aria-label',t('Antwort wird erstellt','Preparing answer','جارٍ تحضير الرد'));reveal();
+  const wait=line('','typing');wait.innerHTML=dots;wait.setAttribute('aria-label',t('Antwort wird erstellt','Preparing answer','جارٍ تحضير الرد'));reveal();
   let cloud=false;
-  if(ai&&capable&&endpoint&&!result.local){
-   const timeout=setTimeout(()=>controller.abort(),19000);
+  if(ai&&capable&&endpoint){
+   const timeout=setTimeout(()=>controller.abort(),32000);
    try{
-    const rows=[...tail,{role:'user',content:raw}].slice(-5);
-    while(rows.length>1&&rows.reduce((n,m)=>n+m.content.length,0)>3400)rows.splice(0,2);
-    const r=await fetch(endpoint,{method:'POST',mode:'cors',redirect:'error',referrerPolicy:'no-referrer',headers:{'Content-Type':'application/json',Accept:'application/json'},credentials:'omit',signal:controller.signal,body:JSON.stringify({consent:true,lang:panel.lang,messages:rows})});
+    await negotiateService();
+    if(pending!==controller||!ai)throw new Error('disabled');
+    const maxChars=historyLimit===14?14000:3400;
+    const rows=[...tail,{role:'user',content:raw}].slice(-(historyLimit+1));
+    while(rows.length>1&&rows.reduce((n,m)=>n+m.content.length,0)>maxChars)rows.splice(0,2);
+    const r=await fetch(endpoint,{method:'POST',mode:'cors',redirect:'error',referrerPolicy:'no-referrer',headers:{'Content-Type':'application/json',Accept:'application/json'},credentials:'omit',signal:controller.signal,body:JSON.stringify({consent:true,lang:panel.lang,messages:rows,...(historyLimit===14?{context:aiSummary,page}: {})})});
     if(!r.ok)throw new Error('status'+r.status);
     const data=await r.json();
     if(!data?.answer?.trim())throw Error();
     if(pending!==controller||!ai)throw new Error('disabled');
-    result.text=data.answer.slice(0,1500);cloud=true;
-    tail=[...rows,{role:'assistant',content:result.text}].slice(-4);
+    result.text=data.answer.slice(0,2500);cloud=true;
+    tail=[...rows,{role:'assistant',content:result.text}].slice(-historyLimit);
+    if(typeof data.summary==='string')aiSummary=data.summary.slice(0,2200);
+    ready=data.ready===true;
     if(result.action==='start'){result.action='form';result.choices=['kontakt']}
    }catch(error){
     if(pending!==controller)return;
     const wasOn=ai;
-    ai=false;tail=[];paint();
+    paint();
     if(wasOn){
      const note=error.message==='status429'
-      ?t('KI-Limit erreicht. Wir antworten lokal.','AI limit reached. Continuing locally.','وصلنا إلى حدّ الاستخدام. سنتابع بالردود المحلية.')
+      ?t('KI-Limit erreicht. Diese Antwort erfolgt lokal; versuchen Sie es gleich erneut.','AI limit reached. This answer is local; please try again shortly.','وصلنا إلى حدّ الاستخدام. سنتابع بالردود المحلية.')
       :error.message==='status422'
-      ?t('Bitte keine persönlichen Daten eingeben. Der Chat bleibt lokal.','Please omit personal information. Chat is now local.','تجنّب البيانات الشخصية. سنتابع بالردود المحلية.')
-      :t('KI nicht erreichbar. Der lokale Chat übernimmt.','AI unavailable. Continuing locally.','تعذّر الاتصال بخدمة الذكاء. سنتابع بالردود المحلية.');
+      ?t('Bitte keine persönlichen Daten im KI-Chat eingeben. Nutzen Sie die Anfrageprüfung.','Please use the enquiry review for personal information.','تجنّب البيانات الشخصية. سنتابع بالردود المحلية.')
+      :t('KI vorübergehend nicht erreichbar. Diese Antwort erfolgt lokal.','AI temporarily unavailable. This answer is local.','تعذّر الاتصال بخدمة الذكاء. سنتابع بالردود المحلية.');
      line(note,'system');
     }
    }finally{clearTimeout(timeout)}
-  }else if(!matchMedia('(prefers-reduced-motion:reduce)').matches)await new Promise(resolve=>setTimeout(resolve,200));
+  }else if(!matchMedia('(prefers-reduced-motion:reduce)').matches)await new Promise(resolve=>setTimeout(resolve,850));
   if(pending!==controller)return;
   pending=null;wait.remove();fit();
   const last=line(result.text,'reply');
@@ -413,17 +500,18 @@
   }
  });
  input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();form.requestSubmit()}});
- lang.onchange=()=>{state.lang=+lang.value;menuView='';clearSuggestions();paint();reveal()};
+ lang.onchange=()=>{state.lang=lang.value==='1'?1:0;menuView='';clearSuggestions();paint();reveal()};
  panel.addEventListener('click',e=>{
   if(e.target===panel){
    const b=panel.getBoundingClientRect();
-   if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)panel.close();
+   if(!reviewBusy&&reviewPanel.hidden&&(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom))panel.close();
   }
   const b=e.target.closest('[data-cmd]');if(!b)return;
   const key=b.dataset.cmd;
-  if(key==='close'){panel.close();return}
+  if(key==='close'){if(!reviewBusy)panel.close();return}
   if(key==='clear'){prompt('clear');return}
   if(key==='mode'){
+   consentAsked=true;
    if(!ai)prompt('ai');
    else{ai=false;tail=[];if(pending)pending.abort();paint()}
    return;
@@ -431,7 +519,7 @@
   if(key==='yes'){
    const kind=confirm.dataset.kind;prompt();
    if(kind==='clear'){reset();input.focus({preventScroll:true})}
-   else{ai=capable;tail=[];paint();input.focus({preventScroll:true})}
+   else{ai=capable;tail=[];if(ai)negotiateService();paint();input.focus({preventScroll:true})}
    return;
   }
   if(key==='no'){const back=confirm.dataset.kind==='clear'?'clear':'mode';prompt();$('[data-cmd='+back+']').focus({preventScroll:true});return}
@@ -448,18 +536,15 @@
   talk(b.textContent.trim(),engine.topics[key]?key:undefined);
  });
  panel.addEventListener('cancel',e=>{
-  if(!confirm.hidden){e.preventDefault();prompt()}
+  if(!reviewPanel.hidden){e.preventDefault();closeReview()}
+  else if(!confirm.hidden){e.preventDefault();prompt()}
   else if(menuView||!suggestions.hidden){e.preventDefault();menu();clearSuggestions();input.focus({preventScroll:true})}
  });
- panel.addEventListener('close',()=>{prompt();menu();clearSuggestions();position()});
+ panel.addEventListener('close',()=>{if(!reviewPanel.hidden)closeReview();prompt();menu();clearSuggestions()});
  dock.querySelector('.mi-shrink').onclick=shrink;
  for(const b of document.querySelectorAll('.open-help')){b.hidden=false;b.onclick=open}
- try{compact=sessionStorage.getItem('tv-assistent-small')==='1'}catch{}
- dock.hidden=false;paint();position();
- if(hero&&'ResizeObserver' in window)new ResizeObserver(position).observe(hero);
- window.addEventListener('scroll',position,{passive:true});
- window.addEventListener('resize',position);
- window.addEventListener('pageshow',position);
+ try{compact=sessionStorage.getItem('tv-assistent-small-v17')==='1'}catch{}
+ dock.hidden=false;paint();showInvitation();findService();
  window.visualViewport?.addEventListener('resize',syncViewport);
  window.visualViewport?.addEventListener('scroll',syncViewport);
 })();
