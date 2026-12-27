@@ -4,7 +4,7 @@
  if(!form)return;
  const q=(s,root=form)=>root.querySelector(s),qa=(s,root=form)=>Array.from(root.querySelectorAll(s));
  const topic=q('#topic'),objects=q('#object-options'),details=q('#wizard-details'),summary=q('#wizard-summary');
- const status=q('#status'),submit=q('[type=submit]'),copy=q('#copy'),message=form.elements.nachricht;
+ const status=q('#status'),copy=q('#copy'),message=form.elements.nachricht;
  const title=q('#wizard-title'),firstHeading=q('#wizard-step-one');
  const services=q('#service-options'),serviceButtons=qa('button[data-service]',services);
  const changeService=q('#edit-service'),stepLabel=q('.wizard-progress-list li b');
@@ -30,7 +30,7 @@
  };
  const conditions=['Gepflegt','Renovierungsbedürftig','Sanierungsbedürftig','Nicht bekannt'];
  const timing=['Möglichst bald','In 3–6 Monaten','Später oder noch offen'];
- let step=1,direct=false,busy=false,sent=false,detailKey='';
+ let step=1,detailKey='';
  const saved=new Map();
  form.noValidate=true;
  const chosenObject=()=>q('input[name=objektart]:checked');
@@ -122,7 +122,7 @@
  }
  for(const button of serviceButtons){
   button.addEventListener('click',()=>{
-   if(busy||sent)return;
+
    topic.value=button.dataset.service;
    refreshTopic();
    if(isSale())focusStep(1);
@@ -178,14 +178,14 @@
   if(scroll)focusStep(n);
  }
  function advance(){
-  if(busy||sent||!stepValid(step))return;
+  if(!stepValid(step))return;
   if(step===1)renderDetails();
   if(step<3)show(step+1);
  }
 
  objects.addEventListener('change',()=>{error(1);renderDetails();revealNextIfNeeded()});
  qa('[data-next]').forEach(el=>el.addEventListener('click',advance));
- qa('[data-back]').forEach(el=>el.addEventListener('click',()=>{if(!busy&&!sent&&step>1)show(step-1)}));
+ qa('[data-back]').forEach(el=>el.addEventListener('click',()=>{if(step>1)show(step-1)}));
  form.addEventListener('input',e=>{error(step);if(e.target.setCustomValidity)e.target.setCustomValidity('')});
  function draft(){
   const rows=detailRows();
@@ -194,21 +194,7 @@
   const subject=currentLabel()+' – '+value('name');
   return {body,href:'mailto:info@tavinvestproperty.de?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body)};
  }
- function payload(){
-  const d=new FormData();
-  for(const name of ['thema','name','email','telefon','ort','website'])d.set(name,value(name));
-  if(isSale()){
-   // The existing PHP handler accepts a free-text message; include all sale-specific details here.
-   const rows=detailRows().filter(x=>!x.startsWith('PLZ / Ort:'));
-   d.set('nachricht',[...rows,value('nachricht')].filter(Boolean).join('\n')||'Anfrage zum Immobilienverkauf.');
-  }else{
-   d.set('info0',value('info0'));d.set('info1',value('info1'));
-   d.set('nachricht',value('nachricht')||'Bitte kontaktieren Sie mich zu meinem Anliegen.');
-  }
-  return d;
- }
  function setStatus(s){status.textContent=s}
- function setSubmit(text){q('.submit-label',submit).textContent=text}
  function validFinal(){
   if(!topic.value||(isSale()&&!chosenObject())){show(1);stepValid(1);return false}
   if((isSale()||topic.value==='grund')&&!value('ort')){show(2);stepValid(2);return false}
@@ -220,43 +206,19 @@
   try{await navigator.clipboard.writeText(text);setStatus('Anfragetext kopiert. Sie können ihn in Ihre E-Mail einfügen.')}
   catch{setStatus('Kopieren Sie den folgenden Anfragetext in Ihr E-Mail-Programm.');const area=document.createElement('textarea');area.value=text;area.readOnly=true;area.setAttribute('aria-label','Anfragetext');status.append(area);area.select()}
  });
- if(['www.tavinvestproperty.de','tavinvestproperty.de'].includes(location.hostname)&&location.protocol==='https:'){
-  fetch('anfrage.php',{headers:{Accept:'application/json'}}).then(r=>r.json()).then(data=>{
-   if(data.ready===true){direct=true;setSubmit('Anfrage senden');if(!sent)setStatus('Ihre Anfrage wird direkt an TavInvest übermittelt.')}
-  }).catch(()=>{});
- }
- function reset(){
-  form.reset();topic.value='';saved.clear();detailKey='';sent=false;submit.disabled=false;
-  qa('[data-back], [data-step="3"] input, [data-step="3"] textarea').forEach(el=>{el.disabled=false});
-  refreshTopic();show(1);setStatus(direct?'Ihre Anfrage wird direkt an TavInvest übermittelt.':'Die Anfrage öffnet sich in Ihrem E-Mail-Programm.');
- }
- form.addEventListener('submit',async e=>{
+ form.addEventListener('submit',e=>{
   e.preventDefault();
   if(step<3){advance();return}
-  if(busy||sent||form.elements.website.value||!validFinal())return;
-  const d=draft();
-  if(!direct){
-   setStatus('Bitte senden Sie den Entwurf in Ihrem E-Mail-Programm ab. Alternativ können Sie den Anfragetext kopieren.');
-   location.href=d.href;return;
-  }
-  busy=true;submit.disabled=true;setStatus('Anfrage wird übermittelt …');
-  try{
-   const r=await fetch('anfrage.php',{method:'POST',body:payload(),headers:{Accept:'application/json'}});
-   if(!r.ok||!(await r.json()).ok)throw Error('Versand fehlgeschlagen');
-   sent=true;qa('[data-back], [data-step="3"] input, [data-step="3"] textarea').forEach(el=>{el.disabled=true});
-   setStatus('Vielen Dank. Ihre Anfrage wurde zum Versand angenommen. ');
-   const again=document.createElement('button');again.type='button';again.className='under';again.textContent='Neue Anfrage';again.addEventListener('click',reset);status.append(again);
-  }catch{
-   setStatus('Der Versand konnte nicht bestätigt werden. ');
-   const alternative=document.createElement('a');alternative.href=d.href;alternative.textContent='Im E-Mail-Programm öffnen';status.append(alternative);
-  }finally{busy=false;submit.disabled=sent}
+  if(form.elements.website.value||!validFinal())return;
+  setStatus('Bitte senden Sie den Entwurf in Ihrem E-Mail-Programm ab. Alternativ können Sie den Anfragetext kopieren.');
+  location.href=draft().href;
  });
  const wanted=new URLSearchParams(location.search).get('thema');
  topic.value=Object.hasOwn(labels,wanted)?wanted:'';
  refreshTopic();show(1,{scroll:false});
  // TavInvest passes only editable enquiry fields after a deliberate click. Never import contact data.
  function useDraft(d) {
-   if(!d||!Object.hasOwn(labels,d.thema)||sent||busy)return false;
+   if(!d||!Object.hasOwn(labels,d.thema))return false;
    if(step!==1||saved.size||chosenObject()||value('nachricht')||value('name')||value('telefon')||value('email'))return false;
    topic.value=d.thema;
    const obj=qa('input[name=objektart]').find(i=>i.value===d.objektart);

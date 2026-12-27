@@ -6,6 +6,23 @@
  const page={mietangebote:'miete',immobilienangebote:'kauf',grundstuecke:'grund',neubauprojekte:'neubau'}[document.body.classList[0]]||'';
  const hero=document.querySelector('.hero'),controls=document.querySelector('.hero-tools');
  let state=engine.fresh(page), hasMessages=false, compact=false, capable=false, ai=false, tail=[],pending=null;
+ let endpoint='',loadingConfig=false;
+ async function findService(){
+  if(capable||loadingConfig||location.protocol!=='https:')return;
+  loadingConfig=true;
+  try{
+   const r=await fetch('groq.json',{mode:'same-origin',cache:'no-store',credentials:'omit',redirect:'error'});
+   if(!r.ok)return;
+   const config=await r.json();
+   if(config.site!==new URL('./',location.href).href||typeof config.worker!=='string')return;
+   const u=new URL(config.worker);
+   if(u.protocol!=='https:'||u.port||u.username||u.password||u.search||u.hash||u.pathname!=='/'||
+     !/^[a-z0-9][a-z0-9-]{0,62}\.[a-z0-9][a-z0-9-]{0,62}\.workers\.dev$/.test(u.hostname))return;
+   endpoint=u.origin+'/chat';
+   capable=true;paint();
+  }catch{/* Offline mode works without any remote service. */}
+  finally{loadingConfig=false}
+ }
  const $=sel=>panel.querySelector(sel);
  const t=(...a)=>a[state.lang];
  const icons={
@@ -272,8 +289,8 @@
   for(const area of panel.children)if(area!==confirm)area.inert=!!kind;
   if(!kind)return;
   const clear=kind==='clear';
-  $('.mi-confirm p').textContent=clear?t('Diesen Chat löschen und neu beginnen?','Clear this chat and start over?','حذف هذه المحادثة والبدء من جديد؟'):t('Für KI-Antworten werden neue Nachrichten und die letzten Beiträge im KI-Modus an OpenAI übermittelt. Bitte keine persönlichen Daten eingeben. Antworten können Fehler enthalten. Sie können jederzeit zum lokalen Chat wechseln.','New messages and recent AI chat history will be shared with OpenAI. Please omit personal data. AI can make mistakes. You can switch back to local chat at any time.','ستُرسل الرسائل الجديدة والرسائل الأخيرة في وضع الذكاء إلى OpenAI. تجنّب البيانات الشخصية. قد يخطئ الذكاء الاصطناعي، ويمكنك العودة إلى الوضع المحلي متى شئت.');
-  $('[data-cmd=yes]').textContent=clear?t('Löschen','Clear','حذف'):t('Zustimmen & KI starten','Agree & enable AI','أوافق وأفعّل الذكاء');
+  $('.mi-confirm p').textContent=clear?t('Diesen Chat löschen und neu beginnen?','Clear this chat and start over?','حذف هذه المحادثة والبدء من جديد؟'):t('Wenn Sie zustimmen, werden neue Fragen und bis zu vier vorherige Nachrichten aus diesem KI-Modus über Cloudflare an Groq gesendet. Die Verarbeitung kann außerhalb der EU stattfinden. Bitte keine persönlichen Daten eingeben. KI kann sich irren. Sie können jederzeit zum lokalen Chat wechseln.','If you agree, new questions and up to four previous messages from AI mode will be sent via Cloudflare to Groq. Processing may occur outside the EU. Avoid personal details. AI can make mistakes. Switch back to local chat at any time.','بموافقتك نرسل أسئلتك الجديدة وآخر أربع رسائل كحد أقصى من وضع الذكاء عبر Cloudflare إلى Groq. قد تُعالَج البيانات خارج الاتحاد الأوروبي. تجنّب كتابة بيانات شخصية. قد يخطئ المساعد ويمكنك الرجوع إلى المحادثة المحلية في أي وقت.');
+    $('[data-cmd=yes]').textContent=clear?t('Löschen','Clear','حذف'):t('Zustimmen & KI starten','Agree & enable AI','أوافق وأفعّل الذكاء');
   $('[data-cmd=no]').textContent=clear?t('Abbrechen','Cancel','إلغاء'):t('Lokal bleiben','Stay local','البقاء محليًا');
   $('[data-cmd=no]').focus({preventScroll:true});
  }
@@ -311,10 +328,7 @@
   if(matchMedia('(pointer:fine)').matches)input.focus({preventScroll:true});
   else $('[data-cmd=close]').focus({preventScroll:true});
   if(!hasMessages)flow.scrollTop=0;else reveal();
-  if(!capable&&location.protocol==='https:'&&['www.tavinvestproperty.de','tavinvestproperty.de'].includes(location.hostname)){
-   fetch('assistent.php',{headers:{Accept:'application/json'},cache:'no-store',credentials:'omit'})
-    .then(r=>r.ok&&r.json()).then(data=>{if(data?.ready===true){capable=true;paint()}}).catch(()=>{});
-  }
+  findService();
  }
  function handoff(){
   const d=engine.draft(state);
@@ -336,6 +350,11 @@
  }
  async function talk(raw,choice){
   if(pending||!raw)return;
+  if(/(?:gsk_|sk-(?:proj-)?)[\w-]{8,}/i.test(raw)){
+   input.value='';fit();clearSuggestions();menu();
+   greet.hidden=true;hasMessages=true;panel.classList.add('mi-talking');
+   line(t('Zugangsdaten gehören nicht in diesen Chat. Diese Nachricht wurde nicht gesendet.','Keep credentials private. This message was not sent.','احتفظ بالمفتاح في مكان آمن. لم نرسل هذه الرسالة.'),'system');reveal();return;
+  }
   if(!choice&&showRequestedMenu(raw))return;
   if(!choice&&/^(anfrage vorbereiten|prepare enquiry|تجهيز الطلب|جهز الطلب)$/.test(norm(raw))&&state.topic){
    input.value='';clearSuggestions();fit();menu('context');return;
@@ -348,28 +367,37 @@
   const controller=new AbortController();pending=controller;fit();
   const wait=line('…','typing');wait.setAttribute('aria-label',t('Antwort wird erstellt','Preparing answer','جارٍ تحضير الرد'));reveal();
   let cloud=false;
-  if(ai&&!result.local){
+  if(ai&&capable&&endpoint&&!result.local){
    const timeout=setTimeout(()=>controller.abort(),19000);
    try{
-    const rows=[...tail,{role:'user',content:raw}].slice(-9);
-    const r=await fetch('assistent.php',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},credentials:'omit',signal:controller.signal,body:JSON.stringify({consent:true,lang:panel.lang,messages:rows})});
-    if(!r.ok)throw Error();
+    const rows=[...tail,{role:'user',content:raw}].slice(-5);
+    while(rows.length>1&&rows.reduce((n,m)=>n+m.content.length,0)>3400)rows.splice(0,2);
+    const r=await fetch(endpoint,{method:'POST',mode:'cors',redirect:'error',referrerPolicy:'no-referrer',headers:{'Content-Type':'application/json',Accept:'application/json'},credentials:'omit',signal:controller.signal,body:JSON.stringify({consent:true,lang:panel.lang,messages:rows})});
+    if(!r.ok)throw new Error('status'+r.status);
     const data=await r.json();
     if(!data?.answer?.trim())throw Error();
-    if(pending!==controller)return;
-    result.text=data.answer.slice(0,1600);cloud=true;
-    tail=[...rows,{role:'assistant',content:result.text}].slice(-8);
+    if(pending!==controller||!ai)throw new Error('disabled');
+    result.text=data.answer.slice(0,1500);cloud=true;
+    tail=[...rows,{role:'assistant',content:result.text}].slice(-4);
     if(result.action==='start'){result.action='form';result.choices=['kontakt']}
-   }catch{
+   }catch(error){
     if(pending!==controller)return;
+    const wasOn=ai;
     ai=false;tail=[];paint();
-    line(t('KI nicht erreichbar. Der lokale Chat übernimmt.','AI unavailable. Continuing locally.','تعذّر الوصول للذكاء، ستستمر المحادثة محليًا.'),'system');
+    if(wasOn){
+     const note=error.message==='status429'
+      ?t('KI-Limit erreicht. Wir antworten lokal.','AI limit reached. Continuing locally.','وصلنا إلى حدّ الاستخدام. سنتابع بالردود المحلية.')
+      :error.message==='status422'
+      ?t('Bitte keine persönlichen Daten eingeben. Der Chat bleibt lokal.','Please omit personal information. Chat is now local.','تجنّب البيانات الشخصية. سنتابع بالردود المحلية.')
+      :t('KI nicht erreichbar. Der lokale Chat übernimmt.','AI unavailable. Continuing locally.','تعذّر الاتصال بخدمة الذكاء. سنتابع بالردود المحلية.');
+     line(note,'system');
+    }
    }finally{clearTimeout(timeout)}
   }else if(!matchMedia('(prefers-reduced-motion:reduce)').matches)await new Promise(resolve=>setTimeout(resolve,200));
   if(pending!==controller)return;
   pending=null;wait.remove();fit();
   const last=line(result.text,'reply');
-  if(cloud)last.dataset.ai=t('KI-Antwort','AI reply','إجابة بالذكاء');
+  if(cloud)last.dataset.ai=t('KI-Antwort · Groq','AI reply · Groq','إجابة بالذكاء · Groq');
   lastResult=result;menu();if(input.value.trim())suggest();reveal(last);
  }
  form.addEventListener('submit',e=>{e.preventDefault();talk(input.value.trim())});
@@ -403,7 +431,7 @@
   if(key==='yes'){
    const kind=confirm.dataset.kind;prompt();
    if(kind==='clear'){reset();input.focus({preventScroll:true})}
-   else{ai=true;paint()}
+   else{ai=capable;tail=[];paint();input.focus({preventScroll:true})}
    return;
   }
   if(key==='no'){const back=confirm.dataset.kind==='clear'?'clear':'mode';prompt();$('[data-cmd='+back+']').focus({preventScroll:true});return}

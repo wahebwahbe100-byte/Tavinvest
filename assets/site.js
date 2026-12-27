@@ -78,7 +78,7 @@ all('.gallery').forEach(g=>{
 
 const form=one('#anfrage');
 if(form&&!form.hasAttribute('data-wizard')){
- const topic=one('#topic'),extra=one('#extra'),message=form.elements.nachricht,status=one('#status'),submit=one('[type=submit]',form);
+ const topic=one('#topic'),extra=one('#extra'),message=form.elements.nachricht,status=one('#status');
  const fields={
   miete:['Zimmer ab','Kaltmiete bis (€)','Gewünschter Einzugstermin, Ausstattung oder Besichtigungswunsch …'],
   kauf:['Immobilienart','Kaufpreis bis (€)','Welche Lage, Größe und Ausstattung wünschen Sie sich?'],
@@ -118,29 +118,10 @@ if(form&&!form.hasAttribute('data-wizard')){
   try{await navigator.clipboard.writeText(draft().body);status.textContent='Anfrage kopiert. Sie können den Text an info@tavinvestproperty.de senden.'}
   catch{const area=document.createElement('textarea');area.value=draft().body;area.readOnly=true;status.textContent='Bitte kopieren Sie den folgenden Text in Ihre E-Mail an info@tavinvestproperty.de.';status.append(area);area.select()}
  };
- let direct=false;
- if(['www.tavinvestproperty.de','tavinvestproperty.de'].includes(location.hostname)&&location.protocol==='https:'){
-  fetch('anfrage.php',{headers:{Accept:'application/json'}}).then(r=>r.json()).then(data=>{if(data.ready===true){
-    direct=true;submit.textContent='Anfrage senden';status.textContent='Ihre Anfrage wird direkt an TavInvest übermittelt.';
-  }}).catch(()=>{});
- }
- form.onsubmit=async e=>{
+ form.onsubmit=e=>{
   e.preventDefault();if(!validate()||form.elements.website.value)return;
-  const d=draft();
-  if(!direct){
-   status.textContent='Bitte senden Sie den Entwurf in Ihrem E-Mail-Programm ab. Falls es sich nicht öffnet, kopieren Sie Ihre Anfrage und schicken Sie sie an info@tavinvestproperty.de.';
-   location.href=d.href; return;
-  }
-  submit.disabled=true;status.textContent='Anfrage wird übermittelt …';
-  try{
-   const r=await fetch('anfrage.php',{method:'POST',body:new FormData(form),headers:{Accept:'application/json'}});
-   if(!r.ok||!(await r.json()).ok)throw new Error();
-   form.reset();last='';for(const k in memory)delete memory[k];select();
-   status.textContent='Vielen Dank. Ihre Anfrage wurde zum Versand angenommen.';
-  }catch{
-   status.textContent='Der Versand konnte nicht bestätigt werden. ';
-   const a=document.createElement('a');a.textContent='Alternativ im E-Mail-Programm öffnen';a.href=d.href;status.append(a);
-  }finally{submit.disabled=false}
+  status.textContent='Bitte senden Sie den Entwurf in Ihrem E-Mail-Programm ab. Falls es sich nicht öffnet, kopieren Sie Ihre Anfrage und schicken Sie sie an info@tavinvestproperty.de.';
+  location.href=draft().href;
  };
 }
 
